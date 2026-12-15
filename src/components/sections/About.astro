@@ -11,6 +11,7 @@ import { useTranslations } from '../../i18n/ui.ts';
 
 const t = useTranslations();
 const degrees = education.filter((e) => e.kind === 'concluida').map((e) => e.title);
+const ongoing = education.filter((e) => e.kind === 'andamento').map((e) => e.title);
 ---
 
 <section id="sobre" class="section" aria-labelledby="sobre-title">
@@ -47,7 +48,10 @@ const degrees = education.filter((e) => e.kind === 'concluida').map((e) => e.tit
           </div>
           <div class="fact">
             <dt><GraduationCap aria-hidden="true" />{t('about.fact.education')}</dt>
-            <dd>{degrees.join(' · ')}</dd>
+            <dd>
+              {degrees.join(' · ')}
+              {ongoing.length > 0 && <span class="fact__extra">{t('about.fact.studying')} {ongoing.join(' · ')}</span>}
+            </dd>
           </div>
         </dl>
       </div>
@@ -144,6 +148,13 @@ const degrees = education.filter((e) => e.kind === 'concluida').map((e) => e.tit
   .fact dt :global(svg) {
     width: 15px;
     height: 15px;
+  }
+
+  .fact__extra {
+    display: block;
+    margin-top: 0.25rem;
+    color: var(--color-accent);
+    font-size: var(--text-sm);
   }
 
   .fact dd {

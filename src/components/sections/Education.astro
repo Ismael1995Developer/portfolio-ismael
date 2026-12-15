@@ -10,9 +10,12 @@ import { useTranslations } from '../../i18n/ui.ts';
 const t = useTranslations();
 const groups: { kind: EducationItem['kind']; icon: typeof BookOpen }[] = [
   { kind: 'concluida', icon: GraduationCap },
+  { kind: 'andamento', icon: GraduationCap },
   { kind: 'estudo', icon: BookOpen },
   { kind: 'interesse', icon: Compass },
 ];
+const formal = groups.slice(0, 2);
+const others = groups.slice(2);
 ---
 
 <section id="formacao" class="section" aria-labelledby="formacao-title">
@@ -20,8 +23,32 @@ const groups: { kind: EducationItem['kind']; icon: typeof BookOpen }[] = [
     <SectionHeading index={6} eyebrow={t('education.eyebrow')} title={t('education.title')} id="formacao-title" />
 
     <div class="edu">
+      <div class="edu__col edu__col--concluida" data-reveal>
+        {
+          formal.map(({ kind, icon: Icon }) => {
+            const items = education.filter((e) => e.kind === kind);
+            if (!items.length) return null;
+            return (
+              <div class="edu__group">
+                <h3>
+                  <Icon aria-hidden="true" />
+                  {t(`education.${kind}`)}
+                </h3>
+                <ul>
+                  {items.map((item) => (
+                    <li>
+                      <span class="edu__title">{item.title}</span>
+                      {item.description && <span class="edu__desc">{item.description}</span>}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })
+        }
+      </div>
       {
-        groups.map(({ kind, icon: Icon }) => {
+        others.map(({ kind, icon: Icon }) => {
           const items = education.filter((e) => e.kind === kind);
           if (!items.length) return null;
           return (
@@ -103,6 +130,10 @@ const groups: { kind: EducationItem['kind']; icon: typeof BookOpen }[] = [
   li:last-child {
     padding-bottom: 0;
     border-bottom: 0;
+  }
+
+  .edu__group + .edu__group {
+    margin-top: var(--space-6);
   }
 
   .edu__title {

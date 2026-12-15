@@ -1,11 +1,13 @@
 import type { Project, ProjectCategory, ProjectStatus } from './types.ts';
-import legisproCover from '../assets/images/projects/legispro.webp';
-import leadforgeCover from '../assets/images/projects/leadforge-os.webp';
+import legisproSite from '../assets/images/projects/sites/legispro.webp';
+import leadforgeSite from '../assets/images/projects/sites/leadforge.webp';
+import ultratechSite from '../assets/images/projects/sites/ultratech.webp';
+import karineSite from '../assets/images/projects/sites/karine.webp';
+import zairianySite from '../assets/images/projects/sites/zairiany.webp';
 import myfamilyCover from '../assets/images/projects/integracoes-myfamily.webp';
 import financeiroCover from '../assets/images/projects/sistema-financeiro.webp';
 import mcpCover from '../assets/images/projects/mcp-dashboard.webp';
 import agentesCover from '../assets/images/projects/agentes-ia.webp';
-import websitesCover from '../assets/images/projects/websites.webp';
 import infraCover from '../assets/images/projects/infraestrutura-devops.webp';
 
 export const categoryLabels: Record<ProjectCategory, string> = {
@@ -51,7 +53,8 @@ export const projects: Project[] = [
     tech: ['Next.js', 'React', 'TypeScript', 'Tailwind CSS', 'Prisma', 'PostgreSQL', 'Docker', 'Playwright', 'Vitest'],
     results: [],
     screenshots: [],
-    cover: legisproCover,
+    cover: legisproSite,
+    coverAlt: 'Página inicial do site do LegisPro',
     links: {
       demo: { label: 'Site do produto', url: 'https://legispro.leadforgedigital.com.br/' },
       repo: { label: 'Repositório', url: 'https://github.com/Ismael1995Developer/legispro' },
@@ -80,7 +83,8 @@ export const projects: Project[] = [
     tech: ['Next.js', 'React', 'NestJS', 'Node.js', 'Fastify', 'TypeScript', 'Prisma', 'PostgreSQL', 'Astro', 'Playwright'],
     results: [],
     screenshots: [],
-    cover: leadforgeCover,
+    cover: leadforgeSite,
+    coverAlt: 'Página inicial do site da LeadForge Digital',
     links: {
       demo: { label: 'LeadForge Digital', url: 'https://leadforgedigital.com.br/' },
       repo: { label: 'Repositório', url: 'https://github.com/Ismael1995Developer/leadforge_digital' },
@@ -208,8 +212,28 @@ export const projects: Project[] = [
     role: 'Planejamento, design de interface, desenvolvimento e publicação.',
     tech: ['Astro', 'Next.js', 'TypeScript', 'Tailwind CSS', 'Docker', 'Nginx'],
     results: [],
-    screenshots: [],
-    cover: websitesCover,
+    screenshots: [
+      {
+        src: ultratechSite,
+        alt: 'Página inicial do site da Ultratech Sistemas',
+        caption: 'Ultratech Sistemas: engenharia de energia solar e elétrica (Next.js).',
+        url: 'https://www.ultratechsistemas.com.br/',
+      },
+      {
+        src: karineSite,
+        alt: 'Página inicial do site da advogada Karine Paulino',
+        caption: 'Karine Paulino Advocacia: site jurídico com foco em SEO (Next.js).',
+        url: 'https://karinepaulinoadvocacia.com.br/',
+      },
+      {
+        src: zairianySite,
+        alt: 'Página inicial do site da advogada Zairiany Tavares',
+        caption: 'Zairiany Tavares: landing page de Direito de Família (Astro).',
+        url: 'https://www.zairianytavares.adv.br/',
+      },
+    ],
+    cover: ultratechSite,
+    coverAlt: 'Página inicial do site da Ultratech Sistemas',
     links: {},
   },
   {

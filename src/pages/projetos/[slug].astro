@@ -66,7 +66,7 @@ const title = `${project.name} — estudo de caso | ${profile.name}`;
 
     <div class="container case__body">
       <div class="case__cover">
-        <Image src={project.cover} alt="" widths={[600, 900, 1200]} sizes="(min-width: 1200px) 1120px, 92vw" loading="eager" />
+        <Image src={project.cover} alt={project.coverAlt ?? ''} widths={[600, 900, 1200]} sizes="(min-width: 1200px) 1120px, 92vw" loading="eager" />
       </div>
 
       <div class="case__grid">
@@ -112,7 +112,20 @@ const title = `${project.name} — estudo de caso | ${profile.name}`;
                   {project.screenshots.map((s) => (
                     <figure>
                       <Image src={s.src} alt={s.alt} widths={[600, 900, 1200]} sizes="(min-width: 1000px) 700px, 92vw" />
-                      {s.caption && <figcaption>{s.caption}</figcaption>}
+                      {(s.caption || s.url) && (
+                        <figcaption>
+                          {s.caption}
+                          {s.url && (
+                            <>
+                              {' '}
+                              <a href={s.url} target="_blank" rel="noopener noreferrer">
+                                Visitar o site
+                                <span class="visually-hidden"> {t('external')}</span>
+                              </a>
+                            </>
+                          )}
+                        </figcaption>
+                      )}
                     </figure>
                   ))}
                 </div>
@@ -229,6 +242,7 @@ const title = `${project.name} — estudo de caso | ${profile.name}`;
     width: 100%;
     aspect-ratio: 16 / 7;
     object-fit: cover;
+    object-position: top;
   }
 
   .case__grid {
@@ -307,7 +321,7 @@ const title = `${project.name} — estudo de caso | ${profile.name}`;
 
   .shots {
     display: grid;
-    gap: var(--space-5);
+    gap: var(--space-6);
   }
 
   .shots figure {
@@ -323,6 +337,11 @@ const title = `${project.name} — estudo de caso | ${profile.name}`;
     margin-top: var(--space-2);
     color: var(--color-text-muted);
     font-size: var(--text-sm);
+  }
+
+  figcaption a {
+    color: #93c5fd;
+    font-weight: 600;
   }
 
   .case__aside {

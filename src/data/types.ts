@@ -58,6 +58,8 @@ export interface ProjectScreenshot {
   src: ImageMetadata;
   alt: string;
   caption?: string;
+  /** Endereço do site mostrado na captura (vira link na legenda). */
+  url?: string;
 }
 
 export interface Project {
@@ -77,6 +79,8 @@ export interface Project {
   /** Capturas sem dados de clientes. Vazio = seção não aparece. */
   screenshots: ProjectScreenshot[];
   cover: ImageMetadata;
+  /** Texto alternativo da capa quando ela é uma captura real; vazio = imagem decorativa. */
+  coverAlt?: string;
   links: { demo?: ExternalLink; repo?: ExternalLink };
   /** Observação curta exibida no estudo de caso (ex.: repositório privado). */
   note?: string;
@@ -93,7 +97,7 @@ export interface Experience {
 
 export interface EducationItem {
   title: string;
-  kind: 'concluida' | 'estudo' | 'interesse';
+  kind: 'concluida' | 'andamento' | 'estudo' | 'interesse';
   description?: string;
 }
 

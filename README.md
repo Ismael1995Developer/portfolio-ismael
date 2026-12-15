@@ -41,6 +41,7 @@ src/
   assets/images/projects/ capas e capturas dos projetos
 public/                   favicon.svg, og-image.png, apple-touch-icon.png, documents/
 scripts/placeholders.ts   gera as imagens provisórias (nunca sobrescreve as reais)
+scripts/screenshots.ts    captura a primeira dobra dos sites publicados dos projetos
 tests/                    testes do HTML gerado (node --test) e E2E (Playwright + axe)
 ```
 
@@ -102,9 +103,15 @@ Edite `src/data/skills.ts`. Cada item tem `level`:
 ## Como cadastrar projetos
 
 1. Adicione um objeto em `src/data/projects.ts` com `slug`, textos, `categories`, `status`, `tech` etc.
-2. Capa: coloque uma imagem em `src/assets/images/projects/` e importe no topo do arquivo
-   (ou rode `npm run placeholders` depois de incluir o projeto na lista `covers` de `scripts/placeholders.ts`).
-3. Capturas de tela: importe as imagens e liste em `screenshots` com `alt`. **Use só telas sem dados de clientes.**
+2. Capa:
+   - **Projeto com site publicado:** inclua o endereço em `sites` de `scripts/screenshots.ts` e rode
+     `npm run screenshots` (ou `npm run screenshots -- <nome>` para só um). O script abre o site no Chrome,
+     esconde avisos de cookies, pop-ups e botões flutuantes e salva a primeira dobra em
+     `src/assets/images/projects/sites/<nome>.webp`. Depois importe a imagem em `projects.ts` como `cover`
+     e preencha `coverAlt`. Rode de novo sempre que o site mudar.
+   - **Projeto sem site público:** use uma imagem própria ou a capa abstrata (`npm run placeholders`, depois de
+     incluir o slug na lista `covers` de `scripts/placeholders.ts`).
+3. Capturas de tela: importe as imagens e liste em `screenshots` com `alt`, `caption` e, se houver, `url` do site. **Use só telas sem dados de clientes.**
 4. `results` só com números comprovados e autorizados. Listas vazias não aparecem no site.
 5. A página `/projetos/<slug>` é gerada automaticamente.
 

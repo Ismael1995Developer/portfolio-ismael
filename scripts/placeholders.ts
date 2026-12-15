@@ -124,15 +124,13 @@ await write(`${profileDir}/hero.webp`, profileSvg(960, 1200), 'webp');
 await write(`${profileDir}/about.webp`, profileSvg(960, 1200), 'webp');
 await write(`${profileDir}/professional.webp`, profileSvg(960, 1200), 'webp');
 
-// Capas abstratas (sem texto: o título já aparece no card). Ao incluir um projeto, acrescente o slug aqui.
+// Capas abstratas (sem texto: o título já aparece no card) para projetos sem site público.
+// Projetos com site usam capturas reais: ver scripts/screenshots.ts.
 const covers = [
-  'legispro',
-  'leadforge-os',
   'integracoes-myfamily',
   'sistema-financeiro',
   'mcp-dashboard',
   'agentes-ia',
-  'websites',
   'infraestrutura-devops',
 ];
 for (const [i, slug] of covers.entries()) {

@@ -52,6 +52,8 @@ export const ui = {
     'education.eyebrow': 'Formação',
     'education.title': 'Formação e desenvolvimento contínuo',
     'education.concluida': 'Formação concluída',
+    'education.andamento': 'Em andamento',
+    'about.fact.studying': 'cursando',
     'education.estudo': 'Estudos independentes',
     'education.interesse': 'Próximos passos de interesse',
     'contact.eyebrow': 'Contato',
