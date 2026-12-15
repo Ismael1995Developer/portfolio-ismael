@@ -43,13 +43,12 @@ export const profile: Profile = {
     },
     about: {
       src: aboutPhoto,
-      alt: 'José Ismael Correia em pé, de camisa social cinza e calça preta, em um ambiente de escritório',
+      alt: 'José Ismael Correia sentado à mesa de trabalho, com notebook e um monitor exibindo código ao fundo',
       isPlaceholder: false,
     },
-    // Provisoriamente a mesma foto do topo; troque pelo terceiro retrato quando estiver disponível.
     professional: {
       src: professionalPhoto,
-      alt: 'Retrato profissional de José Ismael Correia',
+      alt: 'José Ismael Correia em pé, de camisa social cinza e calça preta, em um ambiente de escritório',
       isPlaceholder: false,
     },
   },
