@@ -21,7 +21,8 @@
     "test": "node --test \"tests/**/*.test.ts\"",
     "test:e2e": "playwright test",
     "placeholders": "node scripts/placeholders.ts",
-    "screenshots": "node scripts/screenshots.ts"
+    "screenshots": "node scripts/screenshots.ts",
+    "og": "node scripts/og-image.ts"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.8",

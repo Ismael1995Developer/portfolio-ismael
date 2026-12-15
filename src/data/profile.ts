@@ -4,8 +4,8 @@ import aboutPhoto from '../assets/images/profile/about.webp';
 import professionalPhoto from '../assets/images/profile/professional.webp';
 
 /**
- * Dados do perfil. As três fotos ainda são arte provisória (`isPlaceholder: true`).
- * Ao colocar a foto real no mesmo caminho, troque `isPlaceholder` para false e ajuste o `alt`.
+ * Dados do perfil. Fotos em src/assets/images/profile/ (retrato 3:4 ou 4:5, mínimo 960×1200).
+ * Ao trocar uma foto, mantenha o nome do arquivo e atualize o `alt`.
  */
 export const profile: Profile = {
   name: 'José Ismael Correia',
@@ -36,8 +36,21 @@ export const profile: Profile = {
     url: 'https://leadforgedigital.com.br/',
   },
   photos: {
-    hero: { src: heroPhoto, alt: 'Monograma JIC de José Ismael Correia', isPlaceholder: true },
-    about: { src: aboutPhoto, alt: 'Monograma JIC de José Ismael Correia', isPlaceholder: true },
-    professional: { src: professionalPhoto, alt: 'Monograma JIC de José Ismael Correia', isPlaceholder: true },
+    hero: {
+      src: heroPhoto,
+      alt: 'José Ismael Correia, de óculos e camisa social cinza, em retrato profissional com fundo azul-escuro',
+      isPlaceholder: false,
+    },
+    about: {
+      src: aboutPhoto,
+      alt: 'José Ismael Correia em pé, de camisa social cinza e calça preta, em um ambiente de escritório',
+      isPlaceholder: false,
+    },
+    // Provisoriamente a mesma foto do topo; troque pelo terceiro retrato quando estiver disponível.
+    professional: {
+      src: professionalPhoto,
+      alt: 'Retrato profissional de José Ismael Correia',
+      isPlaceholder: false,
+    },
   },
 };

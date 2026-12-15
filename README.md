@@ -42,6 +42,7 @@ src/
 public/                   favicon.svg, og-image.png, apple-touch-icon.png, documents/
 scripts/placeholders.ts   gera as imagens provisórias (nunca sobrescreve as reais)
 scripts/screenshots.ts    captura a primeira dobra dos sites publicados dos projetos
+scripts/og-image.ts       gera a imagem de compartilhamento com a foto do topo
 tests/                    testes do HTML gerado (node --test) e E2E (Playwright + axe)
 ```
 
@@ -82,15 +83,15 @@ Sem URL pública conhecida (por exemplo, build local), o site sai com `noindex` 
 
 ## Como substituir as fotografias
 
-As fotos atuais são arte provisória com o monograma JIC.
+As fotos ficam em `src/assets/images/profile/` (retrato 3:4 ou 4:5, pelo menos 960×1200 px):
+- `hero.webp`: topo da página (também usada na imagem de compartilhamento)
+- `about.webp`: seção “Sobre mim”
+- `professional.webp`: seção de contato
 
-1. Coloque as fotos reais (retrato, proporção 4:5, pelo menos 960×1200 px) com estes nomes:
-   - `src/assets/images/profile/hero.webp`: topo da página
-   - `src/assets/images/profile/about.webp`: seção “Sobre mim”
-   - `src/assets/images/profile/professional.webp`: seção de contato
-   JPG ou PNG também funcionam: mude a extensão no import de `src/data/profile.ts`.
-2. Em `src/data/profile.ts`, troque `isPlaceholder` para `false` e escreva um `alt` que descreva a foto.
-3. O Astro gera automaticamente as versões AVIF/WebP em vários tamanhos.
+1. Substitua o arquivo mantendo o nome. JPG ou PNG também funcionam: mude a extensão no import de `src/data/profile.ts`.
+2. Atualize o `alt` da foto em `src/data/profile.ts`.
+3. Se trocou `hero.webp`, rode `npm run og` para refazer `public/og-image.png` (prévia do link no LinkedIn/WhatsApp).
+4. O Astro gera automaticamente as versões AVIF/WebP em vários tamanhos.
 
 ## Como atualizar competências
 

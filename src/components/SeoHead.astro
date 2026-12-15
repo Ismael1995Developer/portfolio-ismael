@@ -1,4 +1,5 @@
 ---
+import { getImage } from 'astro:assets';
 import { seo, siteUrl, defaultLang } from '../config/site.ts';
 import { profile } from '../data/profile.ts';
 import { contact } from '../data/contact.ts';
@@ -22,6 +23,11 @@ const ogImage = siteUrl ? new URL(seo.ogImage, siteUrl).toString() : null;
 const robots = !noindex && siteUrl ? 'index, follow, max-image-preview:large' : 'noindex, nofollow';
 
 const sameAs = [contact.linkedin.url, contact.github.url];
+// Foto real (quando houver) para o Person do Schema.org.
+const personPhoto =
+  schema && siteUrl && !profile.photos.hero.isPlaceholder
+    ? new URL((await getImage({ src: profile.photos.hero.src, width: 600, format: 'jpeg' })).src, siteUrl).toString()
+    : null;
 const graph =
   schema && siteUrl
     ? {
@@ -34,7 +40,7 @@ const graph =
             jobTitle: 'Desenvolvedor Full Stack e Analista de Sistemas',
             description,
             url: `${siteUrl}/`,
-            ...(profile.photos.hero.isPlaceholder ? {} : { image: ogImage }),
+            ...(personPhoto ? { image: personPhoto } : {}),
             ...(contact.email ? { email: `mailto:${contact.email}` } : {}),
             address: {
               '@type': 'PostalAddress',
