@@ -1,0 +1,73 @@
+---
+/**
+ * Navegação por endereço limpo na página inicial: o menu leva a /projetos (sem “#”) e rola até a seção.
+ * Sem JavaScript os links continuam funcionando (cada endereço carrega a página já na seção).
+ */
+import { navigation } from '../data/navigation.ts';
+
+const ids = navigation.map((n) => n.id);
+---
+
+<div hidden data-section-ids={ids.join(' ')}></div>
+
+<script>
+  const ids = (document.querySelector<HTMLElement>('[data-section-ids]')?.dataset.sectionIds ?? '').split(' ').filter(Boolean);
+  const pathOf = (id: string) => (id === 'inicio' ? '/' : `/${id}`);
+  const idFor = (path: string) => {
+    const clean = path.replace(/\/+$/, '') || '/';
+    return ids.find((id) => pathOf(id) === clean);
+  };
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let lockUntil = 0;
+
+  function scrollTo(id: string, smooth: boolean): boolean {
+    const el = document.getElementById(id);
+    if (!el) return false;
+    el.scrollIntoView({ behavior: smooth && !reduced ? 'smooth' : 'instant', block: 'start' });
+    return true;
+  }
+
+  // Link antigo com “#secao”: troca pelo endereço limpo.
+  const hashId = decodeURIComponent(location.hash.slice(1));
+  if (hashId && ids.includes(hashId)) history.replaceState(null, '', pathOf(hashId));
+
+  // Entrada direta em /projetos etc.: abre já na seção.
+  const initial = idFor(location.pathname);
+  if (initial && initial !== 'inicio') {
+    history.scrollRestoration = 'manual';
+    requestAnimationFrame(() => scrollTo(initial, false));
+    lockUntil = Date.now() + 900;
+  }
+
+  document.addEventListener('click', (e) => {
+    const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href]');
+    if (!a || a.target || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const url = new URL(a.href, location.href);
+    if (url.origin !== location.origin) return;
+    const id = idFor(url.pathname);
+    if (!id || !document.getElementById(id)) return; // estudo de caso etc.: navegação normal
+    e.preventDefault();
+    lockUntil = Date.now() + 1000;
+    scrollTo(id, true);
+    if (location.pathname !== pathOf(id)) history.pushState(null, '', pathOf(id));
+  });
+
+  addEventListener('popstate', () => {
+    const id = idFor(location.pathname);
+    if (id) scrollTo(id, false);
+  });
+
+  // Mantém o endereço em sincronia com a seção visível (sem criar entradas no histórico).
+  const sections = ids.map((id) => document.getElementById(id)).filter((el): el is HTMLElement => !!el);
+  if (sections.length && 'IntersectionObserver' in window) {
+    const spy = new IntersectionObserver(
+      (entries) => {
+        if (Date.now() < lockUntil) return;
+        const hit = entries.find((en) => en.isIntersecting);
+        if (hit && location.pathname !== pathOf(hit.target.id)) history.replaceState(null, '', pathOf(hit.target.id));
+      },
+      { rootMargin: '-45% 0px -50% 0px' },
+    );
+    sections.forEach((s) => spy.observe(s));
+  }
+</script>

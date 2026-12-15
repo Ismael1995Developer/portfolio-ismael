@@ -2,23 +2,17 @@
 import Menu from '@lucide/astro/icons/menu';
 import X from '@lucide/astro/icons/x';
 import FileDown from '@lucide/astro/icons/file-down';
-import { navigation } from '../data/navigation.ts';
+import { navigation, sectionPath } from '../data/navigation.ts';
 import { contact } from '../data/contact.ts';
 import { profile } from '../data/profile.ts';
 import { useTranslations } from '../i18n/ui.ts';
 
-interface Props {
-  /** Na página inicial os links são âncoras (#sobre); nas demais, voltam para a home (/#sobre). */
-  isHome?: boolean;
-}
-const { isHome = false } = Astro.props;
 const t = useTranslations();
-const base = isHome ? '' : '/';
 ---
 
 <header class="site-header" data-header>
   <div class="container site-header__inner">
-    <a class="brand" href={isHome ? '#inicio' : '/'}>
+    <a class="brand" href="/">
       <span class="brand__mark mono" aria-hidden="true">{profile.initials}</span>
       <span class="brand__name">{profile.name}</span>
     </a>
@@ -42,7 +36,7 @@ const base = isHome ? '' : '/';
         {
           navigation.map((item) => (
             <li>
-              <a class="site-nav__link" href={`${base}#${item.id}`} data-nav-link={item.id}>
+              <a class="site-nav__link" href={sectionPath(item.id)} data-nav-link={item.id}>
                 {item.label}
               </a>
             </li>
@@ -58,7 +52,7 @@ const base = isHome ? '' : '/';
             </a>
           )
         }
-        <a class="nav-cta" href={`${base}#contato`}>{t('cta.contact')}</a>
+        <a class="nav-cta" href={sectionPath('contato')}>{t('cta.contact')}</a>
       </div>
     </nav>
   </div>

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { siteUrl } from '../src/config/site.ts';
-import { navigation } from '../src/data/navigation.ts';
+import { navigation, sectionPath } from '../src/data/navigation.ts';
 
 // projects.ts importa imagens (só o Astro resolve); os slugs são lidos do fonte.
 const projects = [...readFileSync('src/data/projects.ts', 'utf8').matchAll(/^\s{4}slug: '([^']+)'/gm)].map((m) => ({ slug: m[1] }));
@@ -18,16 +18,25 @@ test('página inicial: idioma, uma única H1 e título/descrição de SEO', () =
   assert.match(html, /<meta name="description" content="Conheça José Ismael Correia/);
 });
 
-test('todas as seções do menu existem e os links do menu apontam para elas', () => {
+test('menu com endereços limpos: cada seção existe e tem página própria (sem “#”)', () => {
   for (const { id } of navigation) {
     assert.match(html, new RegExp(`<section id="${id}"`), `seção #${id}`);
-    assert.match(html, new RegExp(`href="#${id}"`), `link #${id}`);
+    const path = sectionPath(id);
+    assert.match(html, new RegExp(`href="${path}"`), `link ${path}`);
+    if (path !== '/') {
+      const page = readFileSync(`dist${path}.html`, 'utf8');
+      assert.match(page, new RegExp(`<section id="${id}"`));
+      if (siteUrl) {
+        assert.equal(page.match(/<link rel="canonical" href="([^"]+)"/)?.[1], `${siteUrl}/`, `${path}: canonical da home`);
+        assert.doesNotMatch(readFileSync('dist/sitemap-0.xml', 'utf8'), new RegExp(`${siteUrl}${path}<`), `${path} fora do sitemap`);
+      }
+    }
   }
 });
 
-test('cada âncora interna (#id) da home tem destino', () => {
-  const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
-  for (const [, target] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(ids.has(target), `#${target} sem destino`);
+test('nenhum link aponta para “#” (exceto o pular para o conteúdo)', () => {
+  const hrefs = [...html.matchAll(/href="([^"]*#[^"]*)"/g)].map((m) => m[1]).filter((h) => h !== '#conteudo');
+  assert.deepEqual(hrefs, []);
 });
 
 test('um estudo de caso gerado por projeto, todos linkados na home', () => {

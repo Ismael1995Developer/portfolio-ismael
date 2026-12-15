@@ -32,7 +32,7 @@ const [greet, ...rest] = profile.hero.greeting.split(profile.name);
       <p class="hero__description">{profile.hero.description}</p>
 
       <div class="hero__actions">
-        <Button href="#projetos">
+        <Button href="/projetos">
           {t('hero.projects')}
           <ArrowRight slot="icon-end" aria-hidden="true" />
         </Button>
@@ -40,7 +40,7 @@ const [greet, ...rest] = profile.hero.greeting.split(profile.name);
           <BrandIcon slot="icon" name="github" size={18} />
           {t('hero.github')}
         </Button>
-        <Button href="#contato" variant="ghost">
+        <Button href="/contato" variant="ghost">
           <MessageCircle slot="icon" aria-hidden="true" />
           {t('cta.contact')}
         </Button>

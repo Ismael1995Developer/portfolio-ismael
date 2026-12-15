@@ -40,7 +40,7 @@ test('estudo de caso sem violações de acessibilidade', async ({ page }) => {
 });
 
 test('filtro de projetos', async ({ page }) => {
-  await page.goto('/#projetos');
+  await page.goto('/projetos');
   const cards = page.locator('[data-project-grid] > li');
   await expect(cards).toHaveCount(8);
   await page.getByRole('button', { name: 'Infraestrutura' }).click();
@@ -71,7 +71,7 @@ test('menu: mobile abre/fecha com teclado; desktop marca a seção ativa', async
   await toggle.click();
   await page.getByRole('link', { name: 'Projetos', exact: true }).click();
   await expect(page.locator('#site-nav')).toBeHidden();
-  await expect(page).toHaveURL(/#projetos$/);
+  await expect(page).toHaveURL(/\/projetos$/);
 });
 
 test('skip link leva ao conteúdo e o foco é visível', async ({ page }) => {
@@ -86,12 +86,28 @@ test('skip link leva ao conteúdo e o foco é visível', async ({ page }) => {
 test('com movimento reduzido o conteúdo aparece sem animação', async ({ browser }) => {
   const context = await browser.newContext({ reducedMotion: 'reduce' });
   const page = await context.newPage();
-  await page.goto('/#contato');
+  await page.goto('/contato');
   const opacity = await page.locator('#contato [data-reveal]').first().evaluate((el) => getComputedStyle(el).opacity);
   expect(opacity).toBe('1');
   const behavior = await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior);
   expect(behavior).toBe('auto');
   await context.close();
+});
+
+test('endereços limpos: menu sem “#”, entrada direta e link antigo com “#”', async ({ page }, info) => {
+  await page.goto('/projetos');
+  await expect(page.locator('#projetos')).toBeInViewport();
+  await page.goto('/#contato');
+  await expect(page).toHaveURL(/\/contato$/);
+  await page.goto('/');
+  if (info.project.name !== 'desktop') await page.locator('[data-menu-toggle]').click();
+  await page.locator('[data-nav-link="experiencia"]').click();
+  await expect(page).toHaveURL(/\/experiencia$/);
+  await expect(page.locator('#experiencia')).toBeInViewport();
+  await page.goto('/projetos/legispro');
+  await page.getByRole('link', { name: 'Voltar aos projetos' }).click();
+  await expect(page).toHaveURL(/\/projetos$/);
+  await expect(page.locator('#projetos')).toBeInViewport();
 });
 
 test('página 404', async ({ page }) => {

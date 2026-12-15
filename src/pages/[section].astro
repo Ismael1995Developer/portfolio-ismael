@@ -1,0 +1,18 @@
+---
+/**
+ * Endereços limpos por seção (/sobre, /projetos, /contato...): é a mesma página inicial,
+ * que abre rolada até a seção. O canonical aponta para "/" (sem conteúdo duplicado no Google)
+ * e essas páginas ficam fora do sitemap.
+ */
+import Base from '../layouts/Base.astro';
+import Home from '../components/Home.astro';
+import { sectionSlugs } from '../data/navigation.ts';
+
+export function getStaticPaths() {
+  return sectionSlugs.map((section) => ({ params: { section } }));
+}
+---
+
+<Base schema path="/">
+  <Home />
+</Base>

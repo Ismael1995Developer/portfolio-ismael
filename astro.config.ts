@@ -1,6 +1,10 @@
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import { siteUrl } from './src/config/site.ts';
+import { sectionSlugs } from './src/data/navigation.ts';
+
+// Endereços de seção (/sobre, /projetos...) são a própria home: ficam fora do sitemap.
+const sectionPaths = new Set(sectionSlugs.map((s) => `/${s}`));
 
 export default defineConfig({
   site: siteUrl ?? undefined,
@@ -29,6 +33,6 @@ export default defineConfig({
     },
   },
   integrations: siteUrl
-    ? [sitemap({ filter: (page) => !page.includes('/404') })]
+    ? [sitemap({ filter: (page) => !page.includes('/404') && !sectionPaths.has(new URL(page).pathname.replace(/\/$/, '')) })]
     : [],
 });

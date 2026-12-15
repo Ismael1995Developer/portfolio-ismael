@@ -27,7 +27,7 @@ const year = new Date().getFullYear();
         </a>
       </li>
       <li>
-        <a href="#top" aria-label={t('footer.top')}><ArrowUp aria-hidden="true" /></a>
+        <a href="/" aria-label={t('footer.top')} data-to-top><ArrowUp aria-hidden="true" /></a>
       </li>
     </ul>
   </div>
@@ -35,6 +35,16 @@ const year = new Date().getFullYear();
     <p>© {year} {profile.name}. {t('footer.built')}</p>
   </div>
 </footer>
+
+<script>
+  // Volta ao topo sem mudar de página (fora da home, o link leva para a página inicial).
+  document.querySelector<HTMLAnchorElement>('[data-to-top]')?.addEventListener('click', (e) => {
+    if (!document.getElementById('inicio')) {
+      e.preventDefault();
+      window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    }
+  });
+</script>
 
 <style>
   .footer {

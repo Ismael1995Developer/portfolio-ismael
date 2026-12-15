@@ -15,10 +15,9 @@ interface Props {
   type?: 'website' | 'article';
   noindex?: boolean;
   schema?: boolean;
-  isHome?: boolean;
 }
 
-const { isHome = false, ...seoProps } = Astro.props;
+const seoProps = Astro.props;
 const t = useTranslations();
 ---
 
@@ -38,12 +37,21 @@ const t = useTranslations();
   <body>
     <a class="skip-link" href="#conteudo">{t('skip')}</a>
     <ReadingProgress />
-    <Header isHome={isHome} />
+    <Header />
     <main id="conteudo" tabindex="-1">
       <slot />
     </main>
     <Footer />
     <script>
+      // Pular para o conteúdo: move o foco sem acrescentar “#conteudo” ao endereço.
+      document.querySelector<HTMLAnchorElement>('.skip-link')?.addEventListener('click', (e) => {
+        const main = document.getElementById('conteudo');
+        if (!main) return;
+        e.preventDefault();
+        main.focus();
+        main.scrollIntoView({ block: 'start' });
+      });
+
       // Entrada suave dos blocos marcados com data-reveal (CSS desliga com prefers-reduced-motion).
       const items = document.querySelectorAll<HTMLElement>('[data-reveal]');
       if ('IntersectionObserver' in window) {
