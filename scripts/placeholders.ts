@@ -47,35 +47,39 @@ function profileSvg(w: number, h: number): string {
     <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="url(#brand)" stroke-width="3"/>
     <circle cx="${cx}" cy="${cy}" r="${r + 22}" fill="none" stroke="${MUTED}" stroke-opacity="0.18" stroke-width="1" stroke-dasharray="4 8"/>
     <text x="${cx}" y="${cy + r * 0.2}" text-anchor="middle" font-family="${FONT}" font-weight="700" font-size="${r * 0.62}" fill="${TEXT}" letter-spacing="4">JIC</text>
-    <text x="${cx}" y="${h * 0.84}" text-anchor="middle" font-family="${MONO}" font-size="${w * 0.032}" fill="${MUTED}">José Ismael Correia</text>
   </svg>`;
 }
 
-function coverSvg(title: string, label: string, seed: number): string {
+function coverSvg(seed: number): string {
   const w = 1200;
   const h = 750;
-  // Composição abstrata de “arquitetura”: blocos ligados por linhas, posição variando por projeto.
-  const nodes = Array.from({ length: 5 }, (_, i) => {
-    const x = 640 + ((seed * 97 + i * 131) % 440);
-    const y = 120 + ((seed * 53 + i * 89) % 420);
-    return { x, y };
-  });
+  // Composição abstrata de “arquitetura”: blocos ligados por linhas, variando por projeto.
+  const hues = [PRIMARY, ACCENT, '#818CF8', '#34D399'];
+  const glow = hues[seed % hues.length];
+  const gx = 0.25 + ((seed * 37) % 50) / 100;
+  const nodes = Array.from({ length: 6 }, (_, i) => ({
+    x: 160 + ((seed * 97 + i * 181) % 880),
+    y: 110 + ((seed * 53 + i * 127) % 530),
+  })).sort((a, b) => a.x - b.x);
   const links = nodes
     .slice(1)
-    .map((n, i) => `<line x1="${nodes[i].x}" y1="${nodes[i].y}" x2="${n.x}" y2="${n.y}" stroke="url(#brand)" stroke-opacity="0.55" stroke-width="2"/>`)
+    .map((n, i) => `<path d="M${nodes[i].x} ${nodes[i].y} C ${(nodes[i].x + n.x) / 2} ${nodes[i].y}, ${(nodes[i].x + n.x) / 2} ${n.y}, ${n.x} ${n.y}" fill="none" stroke="url(#brand)" stroke-opacity="0.6" stroke-width="2"/>`)
     .join('');
   const boxes = nodes
-    .map((n, i) => `<rect x="${n.x - 46}" y="${n.y - 26}" width="92" height="52" rx="10" fill="${SURFACE}" stroke="${i === 0 ? ACCENT : PRIMARY}" stroke-opacity="${i === 0 ? 0.9 : 0.5}" stroke-width="2"/>`)
+    .map((n, i) => {
+      const hl = i === seed % nodes.length;
+      return `<rect x="${n.x - 58}" y="${n.y - 30}" width="116" height="60" rx="12" fill="${SURFACE}" stroke="${hl ? ACCENT : PRIMARY}" stroke-opacity="${hl ? 0.95 : 0.5}" stroke-width="2"/>
+        <rect x="${n.x - 40}" y="${n.y - 10}" width="${44 + ((i * 13) % 30)}" height="6" rx="3" fill="${MUTED}" fill-opacity="0.35"/>
+        <rect x="${n.x - 40}" y="${n.y + 4}" width="${26 + ((i * 17) % 40)}" height="6" rx="3" fill="${MUTED}" fill-opacity="0.2"/>`;
+    })
     .join('');
-  const safe = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
     ${defs()}
+    <radialGradient id="g2" cx="${gx}" cy="0.45" r="0.55"><stop offset="0" stop-color="${glow}" stop-opacity="0.3"/><stop offset="1" stop-color="${glow}" stop-opacity="0"/></radialGradient>
     <rect width="${w}" height="${h}" fill="url(#bg)"/>
     ${grid(w, h, 50, 0.07)}
-    <rect width="${w}" height="${h}" fill="url(#glow)"/>
+    <rect width="${w}" height="${h}" fill="url(#g2)"/>
     ${links}${boxes}
-    <text x="72" y="${h - 150}" font-family="${MONO}" font-size="28" fill="${ACCENT}">${safe(label)}</text>
-    <text x="72" y="${h - 84}" font-family="${FONT}" font-weight="700" font-size="60" fill="${TEXT}">${safe(title)}</text>
   </svg>`;
 }
 
@@ -120,18 +124,19 @@ await write(`${profileDir}/hero.webp`, profileSvg(960, 1200), 'webp');
 await write(`${profileDir}/about.webp`, profileSvg(960, 1200), 'webp');
 await write(`${profileDir}/professional.webp`, profileSvg(960, 1200), 'webp');
 
-const covers: [string, string, string][] = [
-  ['legispro', 'LegisPro', 'saas · jurídico'],
-  ['leadforge-os', 'LeadForge OS', 'crm · automação'],
-  ['integracoes-myfamily', 'Integrações Corporativas', 'erp · crm · e-commerce'],
-  ['sistema-financeiro', 'Sistema Financeiro', 'full stack · django'],
-  ['mcp-dashboard', 'MCP Dashboard', 'model context protocol'],
-  ['agentes-ia', 'Agentes de IA', 'atendimento · crm'],
-  ['websites', 'Websites e soluções digitais', 'web · seo técnico'],
-  ['infraestrutura-devops', 'Infraestrutura e DevOps', 'linux · docker · deploy'],
+// Capas abstratas (sem texto: o título já aparece no card). Ao incluir um projeto, acrescente o slug aqui.
+const covers = [
+  'legispro',
+  'leadforge-os',
+  'integracoes-myfamily',
+  'sistema-financeiro',
+  'mcp-dashboard',
+  'agentes-ia',
+  'websites',
+  'infraestrutura-devops',
 ];
-for (const [i, [slug, title, label]] of covers.entries()) {
-  await write(`src/assets/images/projects/${slug}.webp`, coverSvg(title, label, i + 3), 'webp');
+for (const [i, slug] of covers.entries()) {
+  await write(`src/assets/images/projects/${slug}.webp`, coverSvg(i + 3), 'webp');
 }
 
 await write('public/og-image.png', ogSvg(), 'png', forcePublic);

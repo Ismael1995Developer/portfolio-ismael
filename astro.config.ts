@@ -9,6 +9,8 @@ export default defineConfig({
   trailingSlash: 'never',
   build: { format: 'file', inlineStylesheets: 'auto' },
   prefetch: false,
+  // Sem assets embutidos como data: (o CSP só permite fontes e scripts do próprio site).
+  vite: { build: { assetsInlineLimit: 0 } },
   image: { responsiveStyles: true },
   // CSP em <meta> com hashes dos scripts/estilos gerados (sem 'unsafe-inline').
   // frame-ancestors e demais cabeçalhos ficam no vercel.json.

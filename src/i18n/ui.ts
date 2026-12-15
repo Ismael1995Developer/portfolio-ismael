@@ -15,7 +15,6 @@ export const ui = {
     'nav.label': 'Navegação principal',
     'nav.open': 'Abrir menu',
     'nav.close': 'Fechar menu',
-    'nav.home': 'Página inicial de José Ismael Correia',
     'cta.contact': 'Vamos conversar',
     'cta.resume': 'Currículo',
     'hero.projects': 'Conheça meus projetos',

@@ -22,7 +22,7 @@ const [greet, ...rest] = profile.hero.greeting.split(profile.name);
         <MapPin aria-hidden="true" />
         {t('hero.location')}
         <span class="hero__chip-sep" aria-hidden="true">·</span>
-        {profile.current.role} na {profile.current.company}
+        <span class="hero__chip-role">{profile.current.role} na {profile.current.company}</span>
       </p>
 
       <h1 id="hero-title">
@@ -105,7 +105,7 @@ const [greet, ...rest] = profile.hero.greeting.split(profile.name);
 
   @media (min-width: 1000px) {
     .hero__inner {
-      grid-template-columns: 1.15fr 0.85fr;
+      grid-template-columns: 1.3fr 0.7fr;
     }
   }
 
@@ -130,6 +130,20 @@ const [greet, ...rest] = profile.hero.greeting.split(profile.name);
 
   .hero__chip-sep {
     opacity: 0.6;
+  }
+
+  @media (max-width: 559.98px) {
+    .hero__chip {
+      border-radius: 14px;
+    }
+
+    .hero__chip-sep {
+      display: none;
+    }
+
+    .hero__chip-role {
+      flex-basis: 100%;
+    }
   }
 
   h1 {
@@ -298,6 +312,8 @@ const [greet, ...rest] = profile.hero.greeting.split(profile.name);
 
     .hero__code {
       left: -0.75rem;
+      width: calc(100% - 1rem);
+      font-size: clamp(0.6rem, 2.7vw, 0.72rem);
     }
 
     .hero__status {
