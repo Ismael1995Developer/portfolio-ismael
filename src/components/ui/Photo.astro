@@ -1,0 +1,29 @@
+---
+import { Picture } from 'astro:assets';
+import type { ProfilePhoto } from '../../data/types.ts';
+
+interface Props {
+  photo: ProfilePhoto;
+  /** Larguras exibidas (CSS) para escolher a resolução certa. */
+  sizes: string;
+  widths?: number[];
+  priority?: boolean;
+  class?: string;
+}
+
+const { photo, sizes, widths = [320, 480, 640, 800, 960], priority = false, class: className } = Astro.props;
+---
+
+<Picture
+  src={photo.src}
+  alt={photo.alt}
+  formats={['avif', 'webp']}
+  fallbackFormat="webp"
+  widths={widths.filter((w) => w <= photo.src.width)}
+  sizes={sizes}
+  loading={priority ? 'eager' : 'lazy'}
+  fetchpriority={priority ? 'high' : 'auto'}
+  decoding={priority ? 'sync' : 'async'}
+  class={className}
+  data-placeholder={photo.isPlaceholder ? 'true' : undefined}
+/>

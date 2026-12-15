@@ -1,0 +1,69 @@
+---
+interface Props {
+  eyebrow: string;
+  title: string;
+  intro?: string;
+  index?: number;
+  id?: string;
+  align?: 'start' | 'center';
+}
+const { eyebrow, title, intro, index, id, align = 'start' } = Astro.props;
+const number = index !== undefined ? String(index).padStart(2, '0') : null;
+---
+
+<header class:list={['heading', `heading--${align}`]} data-reveal>
+  <p class="eyebrow mono">
+    {number && <span class="eyebrow__index" aria-hidden="true">{number}</span>}
+    {eyebrow}
+  </p>
+  <h2 id={id}>{title}</h2>
+  {intro && <p class="intro">{intro}</p>}
+</header>
+
+<style>
+  .heading {
+    display: grid;
+    gap: var(--space-3);
+    max-width: 720px;
+    margin-bottom: clamp(2rem, 1.5rem + 2vw, 3.25rem);
+  }
+
+  .heading--center {
+    margin-inline: auto;
+    text-align: center;
+    justify-items: center;
+  }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: var(--text-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-accent);
+  }
+
+  .eyebrow__index {
+    color: var(--color-text-muted);
+  }
+
+  .eyebrow__index::after {
+    content: '';
+    display: inline-block;
+    width: 22px;
+    height: 1px;
+    margin-left: 0.6rem;
+    vertical-align: middle;
+    background: var(--color-border-strong);
+  }
+
+  h2 {
+    font-size: var(--text-2xl);
+  }
+
+  .intro {
+    color: var(--color-text-muted);
+    font-size: var(--text-lg);
+  }
+</style>

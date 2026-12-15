@@ -1,0 +1,98 @@
+---
+import ArrowUp from '@lucide/astro/icons/arrow-up';
+import BrandIcon from './ui/BrandIcon.astro';
+import { profile } from '../data/profile.ts';
+import { contact } from '../data/contact.ts';
+import { useTranslations } from '../i18n/ui.ts';
+
+const t = useTranslations();
+const year = new Date().getFullYear();
+---
+
+<footer class="footer">
+  <div class="container footer__inner">
+    <div class="footer__id">
+      <p class="footer__name">{profile.name}</p>
+      <p class="muted">{profile.role} · {profile.location.city}, {profile.location.stateCode}</p>
+    </div>
+    <ul class="footer__social" aria-label="Redes profissionais">
+      <li>
+        <a href={contact.linkedin.url} target="_blank" rel="noopener noreferrer" aria-label={`LinkedIn ${t('external')}`}>
+          <BrandIcon name="linkedin" />
+        </a>
+      </li>
+      <li>
+        <a href={contact.github.url} target="_blank" rel="noopener noreferrer" aria-label={`GitHub ${t('external')}`}>
+          <BrandIcon name="github" />
+        </a>
+      </li>
+      <li>
+        <a href="#top" aria-label={t('footer.top')}><ArrowUp aria-hidden="true" /></a>
+      </li>
+    </ul>
+  </div>
+  <div class="container footer__legal">
+    <p>© {year} {profile.name}. {t('footer.built')}</p>
+  </div>
+</footer>
+
+<style>
+  .footer {
+    border-top: 1px solid var(--color-border);
+    padding-block: var(--space-7) var(--space-6);
+    background: rgb(15 23 42 / 0.5);
+  }
+
+  .footer__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-5);
+  }
+
+  .footer__name {
+    font-weight: 600;
+  }
+
+  .footer__id .muted {
+    font-size: var(--text-sm);
+  }
+
+  .footer__social {
+    list-style: none;
+    display: flex;
+    gap: var(--space-2);
+  }
+
+  .footer__social a {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    color: var(--color-text-muted);
+    transition:
+      color var(--duration) var(--ease),
+      border-color var(--duration) var(--ease);
+  }
+
+  .footer__social a:hover {
+    color: var(--color-text);
+    border-color: rgb(59 130 246 / 0.55);
+  }
+
+  .footer__social :global(svg) {
+    width: 19px;
+    height: 19px;
+  }
+
+  .footer__legal {
+    margin-top: var(--space-6);
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--color-border);
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+  }
+</style>

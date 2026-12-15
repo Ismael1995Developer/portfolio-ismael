@@ -1,0 +1,19 @@
+# dependências e build
+node_modules/
+dist/
+.astro/
+.vercel/
+
+# ambiente e segredos
+.env
+.env.*
+!.env.example
+
+# testes
+test-results/
+playwright-report/
+blob-report/
+
+# sistema/editor
+.DS_Store
+*.log

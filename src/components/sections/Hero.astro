@@ -1,0 +1,307 @@
+---
+import ArrowRight from '@lucide/astro/icons/arrow-right';
+import MapPin from '@lucide/astro/icons/map-pin';
+import MessageCircle from '@lucide/astro/icons/message-circle';
+import Button from '../ui/Button.astro';
+import BrandIcon from '../ui/BrandIcon.astro';
+import Photo from '../ui/Photo.astro';
+import { profile } from '../../data/profile.ts';
+import { contact } from '../../data/contact.ts';
+import { useTranslations } from '../../i18n/ui.ts';
+
+const t = useTranslations();
+const stack = ['TypeScript', 'Next.js', 'Astro', 'NestJS', 'Python', 'PostgreSQL', 'Docker', 'MCP'];
+const [greet, ...rest] = profile.hero.greeting.split(profile.name);
+---
+
+<section id="inicio" class="hero" aria-labelledby="hero-title">
+  <div class="hero__grid" aria-hidden="true"></div>
+  <div class="container hero__inner">
+    <div class="hero__content">
+      <p class="hero__chip mono">
+        <MapPin aria-hidden="true" />
+        {t('hero.location')}
+        <span class="hero__chip-sep" aria-hidden="true">·</span>
+        {profile.current.role} na {profile.current.company}
+      </p>
+
+      <h1 id="hero-title">
+        {greet}<span class="gradient-text">{profile.name}</span>{rest.join(profile.name)}
+      </h1>
+      <p class="hero__subtitle">{profile.hero.subtitle}</p>
+      <p class="hero__description">{profile.hero.description}</p>
+
+      <div class="hero__actions">
+        <Button href="#projetos">
+          {t('hero.projects')}
+          <ArrowRight slot="icon-end" aria-hidden="true" />
+        </Button>
+        <Button href={contact.github.url} variant="secondary" external>
+          <BrandIcon slot="icon" name="github" size={18} />
+          {t('hero.github')}
+        </Button>
+        <Button href="#contato" variant="ghost">
+          <MessageCircle slot="icon" aria-hidden="true" />
+          {t('cta.contact')}
+        </Button>
+      </div>
+
+      <ul class="hero__stack" aria-label="Algumas tecnologias que utilizo">
+        {stack.map((s) => <li class="mono">{s}</li>)}
+      </ul>
+    </div>
+
+    <div class="hero__visual">
+      <div class="hero__photo">
+        <Photo photo={profile.photos.hero} priority sizes="(min-width: 1100px) 420px, (min-width: 700px) 360px, 300px" widths={[300, 420, 600, 840]} />
+      </div>
+
+      <div class="hero__code mono" aria-hidden="true">
+        <div class="hero__code-bar"><span></span><span></span><span></span><em>perfil.ts</em></div>
+        <pre><code><span class="k">const</span> <span class="v">ismael</span> = {'{'}
+  <span class="p">foco</span>: [<span class="s">'software'</span>, <span class="s">'automação'</span>, <span class="s">'IA'</span>],
+  <span class="p">integra</span>: [<span class="s">'ERP'</span>, <span class="s">'CRM'</span>, <span class="s">'APIs'</span>],
+  <span class="p">deploy</span>: <span class="s">'docker → produção'</span>,
+{'}'};</code></pre>
+      </div>
+
+      <div class="hero__status" aria-hidden="true">
+        <span class="dot"></span>
+        <span>
+          <strong>{profile.current.role}</strong>
+          <small class="mono">{profile.current.company} · {profile.current.since}</small>
+        </span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .hero {
+    position: relative;
+    padding-top: calc(var(--header-h) + clamp(2.5rem, 1rem + 6vw, 6rem));
+    padding-bottom: var(--section-y);
+    overflow: clip;
+  }
+
+  .hero__grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgb(148 163 184 / 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(148 163 184 / 0.06) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(ellipse 70% 60% at 60% 35%, #000 30%, transparent 75%);
+    -webkit-mask-image: radial-gradient(ellipse 70% 60% at 60% 35%, #000 30%, transparent 75%);
+    pointer-events: none;
+  }
+
+  .hero__inner {
+    position: relative;
+    display: grid;
+    gap: clamp(3rem, 2rem + 4vw, 5rem);
+    align-items: center;
+  }
+
+  @media (min-width: 1000px) {
+    .hero__inner {
+      grid-template-columns: 1.15fr 0.85fr;
+    }
+  }
+
+  .hero__chip {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.4rem 0.8rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 999px;
+    background: rgb(22 32 50 / 0.6);
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+  }
+
+  .hero__chip :global(svg) {
+    width: 14px;
+    height: 14px;
+    color: var(--color-accent);
+  }
+
+  .hero__chip-sep {
+    opacity: 0.6;
+  }
+
+  h1 {
+    margin-top: var(--space-5);
+    font-size: var(--text-3xl);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    line-height: 1.05;
+  }
+
+  .hero__subtitle {
+    margin-top: var(--space-4);
+    font-size: var(--text-xl);
+    font-weight: 500;
+    color: #cbd5e1;
+  }
+
+  .hero__description {
+    margin-top: var(--space-4);
+    max-width: 60ch;
+    color: var(--color-text-muted);
+    font-size: var(--text-lg);
+  }
+
+  .hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-top: var(--space-6);
+  }
+
+  .hero__stack {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.1rem;
+    margin-top: var(--space-6);
+    padding-top: var(--space-5);
+    border-top: 1px dashed var(--color-border-strong);
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+  }
+
+  .hero__stack li::before {
+    content: '▹ ';
+    color: var(--color-primary);
+  }
+
+  /* ---------- visual ---------- */
+  .hero__visual {
+    position: relative;
+    justify-self: center;
+    width: min(100%, 420px);
+    padding: 1.5rem 0 2.5rem;
+  }
+
+  .hero__photo {
+    position: relative;
+    border-radius: var(--radius-lg);
+    padding: 1px;
+    background: linear-gradient(150deg, rgb(59 130 246 / 0.7), rgb(34 211 238 / 0.25) 40%, rgb(148 163 184 / 0.15));
+    box-shadow: 0 30px 80px -30px rgb(37 99 235 / 0.45);
+  }
+
+  .hero__photo :global(img) {
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    border-radius: calc(var(--radius-lg) - 1px);
+    background: var(--color-surface);
+  }
+
+  .hero__code {
+    position: absolute;
+    left: -2.5rem;
+    bottom: 0;
+    width: min(86%, 300px);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius);
+    background: rgb(15 23 42 / 0.92);
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    font-size: 0.72rem;
+  }
+
+  .hero__code-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.55rem 0.8rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .hero__code-bar span {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: rgb(148 163 184 / 0.35);
+  }
+
+  .hero__code-bar em {
+    margin-left: auto;
+    font-style: normal;
+    color: var(--color-text-muted);
+  }
+
+  .hero__code pre {
+    margin: 0;
+    padding: 0.8rem 0.9rem 0.9rem;
+    overflow: hidden;
+    line-height: 1.6;
+    color: #cbd5e1;
+  }
+
+  .k {
+    color: #c084fc;
+  }
+  .v {
+    color: #93c5fd;
+  }
+  .p {
+    color: var(--color-accent);
+  }
+  .s {
+    color: #86efac;
+  }
+
+  .hero__status {
+    position: absolute;
+    top: 0;
+    right: -1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.6rem 0.85rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius);
+    background: rgb(15 23 42 / 0.92);
+    box-shadow: var(--shadow);
+    font-size: var(--text-xs);
+    line-height: 1.35;
+  }
+
+  .hero__status span:last-child {
+    display: grid;
+  }
+
+  .hero__status small {
+    color: var(--color-text-muted);
+    font-size: 0.68rem;
+  }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--color-success);
+    box-shadow: 0 0 0 4px rgb(52 211 153 / 0.15);
+  }
+
+  @media (max-width: 699.98px) {
+    .hero__visual {
+      width: min(100%, 320px);
+    }
+
+    .hero__code {
+      left: -0.75rem;
+    }
+
+    .hero__status {
+      right: -0.5rem;
+    }
+  }
+</style>

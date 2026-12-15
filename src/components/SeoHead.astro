@@ -1,0 +1,90 @@
+---
+import { seo, siteUrl, defaultLang } from '../config/site.ts';
+import { profile } from '../data/profile.ts';
+import { contact } from '../data/contact.ts';
+import { skillGroups } from '../data/skills.ts';
+
+interface Props {
+  title?: string;
+  description?: string;
+  path?: string;
+  type?: 'website' | 'article';
+  noindex?: boolean;
+  /** Inclui JSON-LD Person + WebSite (só na página inicial). */
+  schema?: boolean;
+}
+
+const { title = seo.title, description = seo.description, path = '/', type = 'website', noindex = false, schema = false } = Astro.props;
+
+// Sem URL pública conhecida: nada de canonical/OG absolutos e página noindex (nunca publica endereço provisório).
+const canonical = siteUrl ? new URL(path, siteUrl).toString() : null;
+const ogImage = siteUrl ? new URL(seo.ogImage, siteUrl).toString() : null;
+const robots = !noindex && siteUrl ? 'index, follow, max-image-preview:large' : 'noindex, nofollow';
+
+const sameAs = [contact.linkedin.url, contact.github.url];
+const graph =
+  schema && siteUrl
+    ? {
+        '@context': 'https://schema.org',
+        '@graph': [
+          {
+            '@type': 'Person',
+            '@id': `${siteUrl}/#person`,
+            name: profile.name,
+            jobTitle: 'Desenvolvedor Full Stack e Analista de Sistemas',
+            description,
+            url: `${siteUrl}/`,
+            ...(profile.photos.hero.isPlaceholder ? {} : { image: ogImage }),
+            ...(contact.email ? { email: `mailto:${contact.email}` } : {}),
+            address: {
+              '@type': 'PostalAddress',
+              addressLocality: profile.location.city,
+              addressRegion: profile.location.stateCode,
+              addressCountry: 'BR',
+            },
+            worksFor: { '@type': 'Organization', name: profile.current.company },
+            hasOccupation: {
+              '@type': 'Occupation',
+              name: profile.current.role,
+              occupationLocation: { '@type': 'City', name: profile.location.city },
+            },
+            knowsAbout: skillGroups.flatMap((g) => g.skills.filter((s) => s.level === 'pratica').map((s) => s.name)),
+            sameAs,
+          },
+          {
+            '@type': 'WebSite',
+            '@id': `${siteUrl}/#website`,
+            url: `${siteUrl}/`,
+            name: profile.name,
+            description,
+            inLanguage: defaultLang,
+            author: { '@id': `${siteUrl}/#person` },
+            publisher: { '@id': `${siteUrl}/#person` },
+          },
+        ],
+      }
+    : null;
+---
+
+<title>{title}</title>
+<meta name="description" content={description} />
+<meta name="robots" content={robots} />
+<meta name="author" content={profile.name} />
+{canonical && <link rel="canonical" href={canonical} />}
+
+<meta property="og:type" content={type} />
+<meta property="og:locale" content="pt_BR" />
+<meta property="og:site_name" content={profile.name} />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+{canonical && <meta property="og:url" content={canonical} />}
+{ogImage && <meta property="og:image" content={ogImage} />}
+{ogImage && <meta property="og:image:width" content="1200" />}
+{ogImage && <meta property="og:image:height" content="630" />}
+{ogImage && <meta property="og:image:alt" content={seo.ogImageAlt} />}
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+{ogImage && <meta name="twitter:image" content={ogImage} />}
+
+{graph && <script type="application/ld+json" set:html={JSON.stringify(graph)} />}

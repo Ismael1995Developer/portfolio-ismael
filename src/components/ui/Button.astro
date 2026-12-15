@@ -1,0 +1,111 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import { useTranslations } from '../../i18n/ui.ts';
+
+interface Props extends Omit<HTMLAttributes<'a'>, 'href'> {
+  href: string;
+  variant?: 'primary' | 'secondary' | 'ghost';
+  size?: 'md' | 'sm';
+  external?: boolean;
+}
+
+const { href, variant = 'primary', size = 'md', external = false, class: className, ...rest } = Astro.props;
+const t = useTranslations();
+---
+
+<a
+  href={href}
+  class:list={['btn', `btn--${variant}`, `btn--${size}`, className]}
+  {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+  {...rest}
+>
+  <slot name="icon" />
+  <span><slot /></span>
+  {external && <span class="visually-hidden">{t('external')}</span>}
+  <slot name="icon-end" />
+</a>
+
+<style>
+  .btn {
+    --btn-bg: transparent;
+    --btn-border: var(--color-border-strong);
+    --btn-color: var(--color-text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    min-height: 46px;
+    padding: 0.7rem 1.2rem;
+    border: 1px solid var(--btn-border);
+    border-radius: 999px;
+    background: var(--btn-bg);
+    color: var(--btn-color);
+    font-weight: 600;
+    font-size: var(--text-sm);
+    line-height: 1.2;
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+      background-color var(--duration) var(--ease),
+      border-color var(--duration) var(--ease),
+      transform var(--duration) var(--ease),
+      box-shadow var(--duration) var(--ease);
+  }
+
+  .btn :global(svg) {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+  }
+
+  .btn--sm {
+    min-height: 40px;
+    padding: 0.5rem 1rem;
+  }
+
+  .btn--primary {
+    --btn-bg: var(--color-primary-strong);
+    --btn-border: transparent;
+    --btn-color: #fff;
+    box-shadow: 0 8px 24px -12px rgb(37 99 235 / 0.8);
+  }
+
+  .btn--primary:hover {
+    --btn-bg: var(--color-primary-stronger);
+    box-shadow: 0 10px 28px -10px rgb(37 99 235 / 0.9);
+  }
+
+  .btn--secondary {
+    --btn-bg: rgb(22 32 50 / 0.6);
+  }
+
+  .btn--secondary:hover {
+    --btn-border: rgb(59 130 246 / 0.6);
+    --btn-bg: var(--color-surface);
+  }
+
+  .btn--ghost {
+    --btn-border: transparent;
+    --btn-color: var(--color-text-muted);
+    padding-inline: 0.75rem;
+  }
+
+  .btn--ghost:hover {
+    --btn-color: var(--color-text);
+    --btn-bg: rgb(148 163 184 / 0.08);
+  }
+
+  .btn:active {
+    transform: translateY(1px) scale(0.98);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .btn:hover :global(svg:last-child) {
+      transform: translateX(2px);
+    }
+
+    .btn :global(svg) {
+      transition: transform var(--duration) var(--ease);
+    }
+  }
+</style>

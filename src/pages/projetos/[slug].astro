@@ -1,0 +1,405 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { Image } from 'astro:assets';
+import ArrowLeft from '@lucide/astro/icons/arrow-left';
+import ArrowRight from '@lucide/astro/icons/arrow-right';
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
+import CircleCheck from '@lucide/astro/icons/circle-check';
+import Base from '../../layouts/Base.astro';
+import Tag from '../../components/ui/Tag.astro';
+import Button from '../../components/ui/Button.astro';
+import BrandIcon from '../../components/ui/BrandIcon.astro';
+import { projects, statusLabels, categoryLabels } from '../../data/projects.ts';
+import type { Project } from '../../data/types.ts';
+import { profile } from '../../data/profile.ts';
+import { useTranslations } from '../../i18n/ui.ts';
+
+export const getStaticPaths = (() =>
+  projects.map((project, i) => ({
+    params: { slug: project.slug },
+    props: { project, next: projects[(i + 1) % projects.length] },
+  }))) satisfies GetStaticPaths;
+
+interface Props {
+  project: Project;
+  next: Project;
+}
+
+const { project, next } = Astro.props;
+const t = useTranslations();
+const title = `${project.name} — estudo de caso | ${profile.name}`;
+---
+
+<Base title={title} description={project.summary} path={`/projetos/${project.slug}`} type="article">
+  <article class="case">
+    <header class="case__hero">
+      <div class="container">
+        <a class="back" href="/#projetos"><ArrowLeft aria-hidden="true" />{t('case.back')}</a>
+        <p class="case__meta mono">
+          <span>{statusLabels[project.status]}</span>
+          <span aria-hidden="true">·</span>
+          <span>{project.categories.map((c) => categoryLabels[c]).join(' · ')}</span>
+        </p>
+        <h1>{project.name}</h1>
+        <p class="case__tagline">{project.tagline}</p>
+        <p class="case__summary">{project.summary}</p>
+        {
+          (project.links.demo || project.links.repo) && (
+            <div class="case__links">
+              {project.links.demo && (
+                <Button href={project.links.demo.url} external>
+                  {project.links.demo.label}
+                  <ArrowUpRight slot="icon-end" aria-hidden="true" />
+                </Button>
+              )}
+              {project.links.repo && (
+                <Button href={project.links.repo.url} variant="secondary" external>
+                  <BrandIcon slot="icon" name="github" size={18} />
+                  {project.links.repo.label}
+                </Button>
+              )}
+            </div>
+          )
+        }
+      </div>
+    </header>
+
+    <div class="container case__body">
+      <div class="case__cover">
+        <Image src={project.cover} alt="" widths={[600, 900, 1200]} sizes="(min-width: 1200px) 1120px, 92vw" loading="eager" />
+      </div>
+
+      <div class="case__grid">
+        <div class="case__main">
+          <section aria-labelledby="problema">
+            <h2 id="problema">{t('case.problem')}</h2>
+            <p>{project.problem}</p>
+          </section>
+          <section aria-labelledby="solucao">
+            <h2 id="solucao">{t('case.solution')}</h2>
+            <p>{project.solution}</p>
+          </section>
+          <section aria-labelledby="destaques">
+            <h2 id="destaques">{t('case.highlights')}</h2>
+            <ul class="checks">
+              {
+                project.highlights.map((h) => (
+                  <li>
+                    <CircleCheck aria-hidden="true" />
+                    {h}
+                  </li>
+                ))
+              }
+            </ul>
+          </section>
+          {
+            project.results.length > 0 && (
+              <section aria-labelledby="resultados" class="results">
+                <h2 id="resultados">{t('case.results')}</h2>
+                <ul>
+                  {project.results.map((r) => (
+                    <li>{r}</li>
+                  ))}
+                </ul>
+              </section>
+            )
+          }
+          {
+            project.screenshots.length > 0 && (
+              <section aria-labelledby="capturas">
+                <h2 id="capturas">{t('case.screenshots')}</h2>
+                <div class="shots">
+                  {project.screenshots.map((s) => (
+                    <figure>
+                      <Image src={s.src} alt={s.alt} widths={[600, 900, 1200]} sizes="(min-width: 1000px) 700px, 92vw" />
+                      {s.caption && <figcaption>{s.caption}</figcaption>}
+                    </figure>
+                  ))}
+                </div>
+              </section>
+            )
+          }
+        </div>
+
+        <aside class="case__aside" aria-label="Resumo do projeto">
+          <div class="panel">
+            <h2>{t('case.role')}</h2>
+            <p>{project.role}</p>
+          </div>
+          <div class="panel">
+            <h2>{t('case.tech')}</h2>
+            <ul class="tags">
+              {
+                project.tech.map((tech) => (
+                  <li>
+                    <Tag>{tech}</Tag>
+                  </li>
+                ))
+              }
+            </ul>
+          </div>
+          <div class="panel">
+            <h2>{t('case.status')}</h2>
+            <p>{statusLabels[project.status]}</p>
+            {project.note && <p class="note">{project.note}</p>}
+          </div>
+        </aside>
+      </div>
+
+      <nav class="next" aria-label={t('case.next')}>
+        <a href={`/projetos/${next.slug}`}>
+          <span class="mono">{t('case.next')}</span>
+          <strong>{next.name}</strong>
+          <ArrowRight aria-hidden="true" />
+        </a>
+      </nav>
+    </div>
+  </article>
+</Base>
+
+<style>
+  .case__hero {
+    padding-top: calc(var(--header-h) + clamp(2rem, 1rem + 4vw, 4.5rem));
+    padding-bottom: var(--space-7);
+  }
+
+  .back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    text-decoration: none;
+  }
+
+  .back:hover {
+    color: var(--color-text);
+  }
+
+  .back :global(svg) {
+    width: 16px;
+    height: 16px;
+  }
+
+  .case__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: var(--space-6);
+    color: var(--color-accent);
+    font-size: var(--text-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  h1 {
+    margin-top: var(--space-3);
+    font-size: var(--text-3xl);
+    letter-spacing: -0.035em;
+  }
+
+  .case__tagline {
+    margin-top: var(--space-3);
+    color: #93c5fd;
+    font-size: var(--text-xl);
+    font-weight: 500;
+  }
+
+  .case__summary {
+    margin-top: var(--space-4);
+    max-width: 65ch;
+    color: var(--color-text-muted);
+    font-size: var(--text-lg);
+  }
+
+  .case__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-top: var(--space-6);
+  }
+
+  .case__cover {
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+
+  .case__cover :global(img) {
+    width: 100%;
+    aspect-ratio: 16 / 7;
+    object-fit: cover;
+  }
+
+  .case__grid {
+    display: grid;
+    gap: var(--space-7);
+    margin-top: var(--space-7);
+  }
+
+  @media (min-width: 960px) {
+    .case__grid {
+      grid-template-columns: 1fr 320px;
+      align-items: start;
+    }
+
+    .case__aside {
+      position: sticky;
+      top: calc(var(--header-h) + 1.5rem);
+    }
+  }
+
+  .case__main {
+    display: grid;
+    gap: var(--space-7);
+  }
+
+  .case__main h2 {
+    font-size: var(--text-xl);
+    margin-bottom: var(--space-3);
+  }
+
+  .case__main p {
+    color: #cbd5e1;
+    font-size: var(--text-lg);
+    max-width: 68ch;
+  }
+
+  .checks {
+    list-style: none;
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .checks li {
+    display: flex;
+    gap: 0.7rem;
+    color: #cbd5e1;
+  }
+
+  .checks :global(svg) {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    margin-top: 0.2rem;
+    color: var(--color-accent);
+  }
+
+  .results ul {
+    list-style: none;
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  @media (min-width: 640px) {
+    .results ul {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .results li {
+    padding: var(--space-5);
+    border: 1px solid rgb(34 211 238 / 0.3);
+    border-radius: var(--radius);
+    background: rgb(34 211 238 / 0.06);
+    font-weight: 500;
+  }
+
+  .shots {
+    display: grid;
+    gap: var(--space-5);
+  }
+
+  .shots figure {
+    margin: 0;
+  }
+
+  .shots :global(img) {
+    border-radius: var(--radius);
+    border: 1px solid var(--color-border);
+  }
+
+  figcaption {
+    margin-top: var(--space-2);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .case__aside {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .panel {
+    padding: var(--space-5);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: rgb(22 32 50 / 0.6);
+  }
+
+  .panel h2 {
+    margin-bottom: var(--space-3);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-accent);
+  }
+
+  .panel p {
+    color: #cbd5e1;
+  }
+
+  .note {
+    margin-top: var(--space-2);
+    color: var(--color-text-muted) !important;
+    font-size: var(--text-sm);
+  }
+
+  .tags {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .next {
+    margin-block: var(--space-8) var(--section-y);
+  }
+
+  .next a {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 0.25rem var(--space-4);
+    padding: var(--space-5) var(--space-6);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-lg);
+    text-decoration: none;
+    transition: border-color var(--duration) var(--ease);
+  }
+
+  .next a:hover {
+    border-color: rgb(59 130 246 / 0.6);
+  }
+
+  .next span {
+    grid-column: 1;
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .next strong {
+    grid-column: 1;
+    font-size: var(--text-xl);
+  }
+
+  .next :global(svg) {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    color: #93c5fd;
+  }
+</style>

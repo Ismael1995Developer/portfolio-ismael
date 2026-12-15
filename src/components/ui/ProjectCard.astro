@@ -1,0 +1,210 @@
+---
+import { Image } from 'astro:assets';
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
+import type { Project } from '../../data/types.ts';
+import { statusLabels, categoryLabels } from '../../data/projects.ts';
+import { useTranslations } from '../../i18n/ui.ts';
+import Tag from './Tag.astro';
+
+interface Props {
+  project: Project;
+}
+const { project } = Astro.props;
+const t = useTranslations();
+const visibleTech = project.tech.slice(0, 5);
+const extra = project.tech.length - visibleTech.length;
+---
+
+<li class="card" data-categories={project.categories.join(' ')} data-reveal>
+  <div class="card__media">
+    <Image
+      src={project.cover}
+      alt=""
+      widths={[400, 600, 800]}
+      sizes="(min-width: 1100px) 370px, (min-width: 720px) 45vw, 92vw"
+      loading="lazy"
+      decoding="async"
+    />
+  </div>
+  <div class="card__body">
+    <p class="card__meta mono">
+      <span class:list={['status', `status--${project.status}`]}>{statusLabels[project.status]}</span>
+      <span class="card__cats">{project.categories.map((c) => categoryLabels[c]).join(' · ')}</span>
+    </p>
+    <h3>
+      <a href={`/projetos/${project.slug}`} class="card__link">{project.name}</a>
+    </h3>
+    <p class="card__tagline">{project.tagline}</p>
+    <p class="card__summary">{project.summary}</p>
+    <ul class="card__tech" aria-label="Tecnologias">
+      {
+        visibleTech.map((tech) => (
+          <li>
+            <Tag>{tech}</Tag>
+          </li>
+        ))
+      }
+      {extra > 0 && <li><Tag>+{extra}</Tag></li>}
+    </ul>
+    <p class="card__cta" aria-hidden="true">
+      {t('projects.case')}
+      <ArrowUpRight />
+    </p>
+  </div>
+</li>
+
+<style>
+  .card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: rgb(22 32 50 / 0.6);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    transition:
+      border-color var(--duration) var(--ease),
+      box-shadow var(--duration) var(--ease);
+  }
+
+  .card:hover,
+  .card:focus-within {
+    border-color: rgb(59 130 246 / 0.45);
+    box-shadow: var(--shadow-hover);
+  }
+
+  .card[hidden] {
+    display: none;
+  }
+
+  .card__media {
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    border-bottom: 1px solid var(--color-border);
+    background: var(--color-surface);
+  }
+
+  .card__media :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 500ms var(--ease);
+  }
+
+  .card__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    flex: 1;
+    padding: var(--space-5);
+  }
+
+  .card__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.75rem;
+    font-size: 0.72rem;
+    color: var(--color-text-muted);
+  }
+
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    color: #cbd5e1;
+  }
+
+  .status::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--color-primary);
+  }
+
+  .status--producao::before {
+    background: var(--color-success);
+  }
+
+  .status--continuo::before {
+    background: var(--color-accent);
+  }
+
+  .status--desenvolvimento::before {
+    background: var(--color-warning);
+  }
+
+  h3 {
+    margin-top: var(--space-1);
+    font-size: var(--text-xl);
+  }
+
+  .card__link {
+    text-decoration: none;
+  }
+
+  /* Link “esticado”: o card inteiro é clicável, mas só o título é anunciado. */
+  .card__link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+
+  .card__link:focus-visible {
+    outline: none;
+  }
+
+  .card:has(.card__link:focus-visible) {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+
+  .card__tagline {
+    color: var(--color-accent);
+    font-size: var(--text-sm);
+    font-weight: 500;
+  }
+
+  .card__summary {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .card__tech {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: var(--space-2);
+  }
+
+  .card__cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    margin-top: auto;
+    padding-top: var(--space-3);
+    color: #93c5fd;
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+
+  .card__cta :global(svg) {
+    width: 16px;
+    height: 16px;
+    transition: transform var(--duration) var(--ease);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .card:hover .card__media :global(img) {
+      transform: scale(1.03);
+    }
+
+    .card:hover .card__cta :global(svg) {
+      transform: translate(2px, -2px);
+    }
+  }
+</style>

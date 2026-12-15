@@ -1,0 +1,232 @@
+---
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
+import SectionHeading from '../ui/SectionHeading.astro';
+import Tag from '../ui/Tag.astro';
+import { experience, entrepreneurship } from '../../data/experience.ts';
+import { useTranslations } from '../../i18n/ui.ts';
+
+const t = useTranslations();
+---
+
+<section id="experiencia" class="section" aria-labelledby="experiencia-title">
+  <div class="container">
+    <SectionHeading index={5} eyebrow={t('experience.eyebrow')} title={t('experience.title')} id="experiencia-title" />
+
+    <ol class="timeline">
+      {
+        experience.map((job) => (
+          <li class:list={['job', { 'is-current': job.current }]} data-reveal>
+            <span class="job__dot" aria-hidden="true" />
+            <div class="job__card">
+              <p class="job__period mono">
+                <time datetime={job.period.start}>{job.period.label}</time>
+                {job.current && <Tag variant="accent">{t('experience.current')}</Tag>}
+              </p>
+              <h3>{job.role}</h3>
+              <p class="job__company">{job.company}</p>
+              <p class="job__summary">{job.summary}</p>
+              {job.activities.length > 0 && (
+                <ul class="job__list">
+                  {job.activities.map((a) => (
+                    <li>{a}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+
+    <div class="venture" data-reveal>
+      <div>
+        <p class="venture__eyebrow mono">{t('entrepreneurship.eyebrow')} · {t('entrepreneurship.title')}</p>
+        <h3>{entrepreneurship.company}</h3>
+        <p class="venture__role">{entrepreneurship.role}</p>
+        <p class="venture__desc">{entrepreneurship.description}</p>
+      </div>
+      <div class="venture__side">
+        <ul class="venture__products" aria-label="Frentes">
+          {entrepreneurship.products.map((p) => <li><Tag>{p}</Tag></li>)}
+        </ul>
+        <a class="venture__link" href={entrepreneurship.url} target="_blank" rel="noopener noreferrer">
+          {t('entrepreneurship.visit')}
+          <ArrowUpRight aria-hidden="true" />
+          <span class="visually-hidden">{t('external')}</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .timeline {
+    list-style: none;
+    position: relative;
+    display: grid;
+    gap: var(--space-5);
+    padding-left: 2rem;
+  }
+
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 7px;
+    top: 0.5rem;
+    bottom: 0.5rem;
+    width: 2px;
+    background: linear-gradient(180deg, var(--color-primary), rgb(148 163 184 / 0.15));
+  }
+
+  .job {
+    position: relative;
+  }
+
+  .job__dot {
+    position: absolute;
+    left: calc(-2rem + 1px);
+    top: 1.6rem;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid var(--color-border-strong);
+    background: var(--color-bg);
+  }
+
+  .is-current .job__dot {
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 5px rgb(34 211 238 / 0.12);
+  }
+
+  .job__card {
+    padding: clamp(1.25rem, 1rem + 1vw, 1.75rem);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: rgb(22 32 50 / 0.55);
+    transition: border-color var(--duration) var(--ease);
+  }
+
+  .job__card:hover {
+    border-color: rgb(59 130 246 / 0.4);
+  }
+
+  .job__period {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+  }
+
+  h3 {
+    margin-top: var(--space-3);
+    font-size: var(--text-xl);
+  }
+
+  .job__company {
+    color: #93c5fd;
+    font-weight: 500;
+  }
+
+  .job__summary {
+    margin-top: var(--space-3);
+    color: var(--color-text-muted);
+    max-width: 70ch;
+  }
+
+  .job__list {
+    list-style: none;
+    display: grid;
+    gap: 0.4rem 1.5rem;
+    margin-top: var(--space-4);
+    color: #cbd5e1;
+  }
+
+  @media (min-width: 720px) {
+    .job__list {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .job__list li {
+    position: relative;
+    padding-left: 1.1rem;
+  }
+
+  .job__list li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.7em;
+    width: 6px;
+    height: 6px;
+    border-radius: 2px;
+    background: var(--color-primary);
+  }
+
+  .venture {
+    display: grid;
+    gap: var(--space-5);
+    margin-top: var(--space-7);
+    padding: clamp(1.5rem, 1rem + 2vw, 2.25rem);
+    border: 1px solid rgb(34 211 238 / 0.25);
+    border-radius: var(--radius-lg);
+    background:
+      radial-gradient(600px 240px at 0% 0%, rgb(59 130 246 / 0.12), transparent 70%),
+      rgb(22 32 50 / 0.6);
+  }
+
+  @media (min-width: 900px) {
+    .venture {
+      grid-template-columns: 1.4fr 1fr;
+      align-items: center;
+    }
+  }
+
+  .venture__eyebrow {
+    color: var(--color-accent);
+    font-size: var(--text-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .venture h3 {
+    font-size: var(--text-2xl);
+  }
+
+  .venture__role {
+    color: #93c5fd;
+    font-weight: 500;
+  }
+
+  .venture__desc {
+    margin-top: var(--space-3);
+    color: var(--color-text-muted);
+  }
+
+  .venture__side {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .venture__products {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .venture__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    width: fit-content;
+    color: #93c5fd;
+    font-weight: 600;
+  }
+
+  .venture__link :global(svg) {
+    width: 16px;
+    height: 16px;
+  }
+</style>

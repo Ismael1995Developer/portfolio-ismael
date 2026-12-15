@@ -1,0 +1,355 @@
+---
+import Menu from '@lucide/astro/icons/menu';
+import X from '@lucide/astro/icons/x';
+import FileDown from '@lucide/astro/icons/file-down';
+import { navigation } from '../data/navigation.ts';
+import { contact } from '../data/contact.ts';
+import { profile } from '../data/profile.ts';
+import { useTranslations } from '../i18n/ui.ts';
+
+interface Props {
+  /** Na página inicial os links são âncoras (#sobre); nas demais, voltam para a home (/#sobre). */
+  isHome?: boolean;
+}
+const { isHome = false } = Astro.props;
+const t = useTranslations();
+const base = isHome ? '' : '/';
+---
+
+<header class="site-header" data-header>
+  <div class="container site-header__inner">
+    <a class="brand" href={isHome ? '#inicio' : '/'} aria-label={t('nav.home')}>
+      <span class="brand__mark mono" aria-hidden="true">{profile.initials}</span>
+      <span class="brand__name">{profile.name}</span>
+    </a>
+
+    <button
+      class="menu-toggle"
+      type="button"
+      aria-expanded="false"
+      aria-controls="site-nav"
+      data-menu-toggle
+      data-label-open={t('nav.open')}
+      data-label-close={t('nav.close')}
+    >
+      <Menu class="menu-toggle__open" aria-hidden="true" />
+      <X class="menu-toggle__close" aria-hidden="true" />
+      <span class="visually-hidden" data-menu-label>{t('nav.open')}</span>
+    </button>
+
+    <nav id="site-nav" class="site-nav" aria-label={t('nav.label')} data-nav>
+      <ul class="site-nav__list">
+        {
+          navigation.map((item) => (
+            <li>
+              <a class="site-nav__link" href={`${base}#${item.id}`} data-nav-link={item.id}>
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      <div class="site-nav__actions">
+        {
+          contact.resume && (
+            <a class="resume-link" href={contact.resume} download>
+              <FileDown aria-hidden="true" />
+              {t('cta.resume')}
+            </a>
+          )
+        }
+        <a class="nav-cta" href={`${base}#contato`}>{t('cta.contact')}</a>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<style>
+  .site-header {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 50;
+    height: var(--header-h);
+    border-bottom: 1px solid transparent;
+    transition:
+      background-color var(--duration) var(--ease),
+      border-color var(--duration) var(--ease);
+  }
+
+  .site-header[data-scrolled='true'],
+  .site-header:has(.site-nav[data-open='true']) {
+    background: rgb(11 17 32 / 0.82);
+    border-bottom-color: var(--color-border);
+    backdrop-filter: saturate(160%) blur(12px);
+    -webkit-backdrop-filter: saturate(160%) blur(12px);
+  }
+
+  .site-header__inner {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.95rem;
+    letter-spacing: -0.01em;
+  }
+
+  .brand__mark {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    border: 1px solid rgb(59 130 246 / 0.55);
+    background: linear-gradient(145deg, var(--color-surface-2), var(--color-surface));
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--color-text);
+  }
+
+  .site-nav__list {
+    list-style: none;
+  }
+
+  .site-nav__link {
+    position: relative;
+    display: block;
+    color: var(--color-text-muted);
+    text-decoration: none;
+    font-size: var(--text-sm);
+    font-weight: 500;
+    transition: color var(--duration) var(--ease);
+  }
+
+  .site-nav__link:hover,
+  .site-nav__link[aria-current] {
+    color: var(--color-text);
+  }
+
+  .nav-cta {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0.45rem 1rem;
+    border-radius: 999px;
+    background: var(--color-primary-strong);
+    color: #fff;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color var(--duration) var(--ease);
+  }
+
+  .nav-cta:hover {
+    background: var(--color-primary-stronger);
+  }
+
+  .resume-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  .resume-link :global(svg) {
+    width: 16px;
+    height: 16px;
+  }
+
+  .resume-link:hover {
+    color: var(--color-text);
+  }
+
+  .menu-toggle {
+    display: none;
+  }
+
+  /* ---------- desktop ---------- */
+  @media (min-width: 1100px) {
+    .site-nav {
+      display: flex;
+      align-items: center;
+      gap: var(--space-6);
+    }
+
+    .site-nav__list {
+      display: flex;
+      gap: 1.6rem;
+    }
+
+    .site-nav__link[aria-current]::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -6px;
+      height: 2px;
+      border-radius: 2px;
+      background: linear-gradient(90deg, var(--color-primary), var(--color-accent));
+    }
+
+    .site-nav__actions {
+      display: flex;
+      align-items: center;
+      gap: var(--space-4);
+    }
+  }
+
+  @media (max-width: 419.98px) {
+    .brand__name {
+      display: none;
+    }
+  }
+
+  /* ---------- mobile/tablet ---------- */
+  @media (max-width: 1099.98px) {
+    :global(.js) .menu-toggle {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      border: 1px solid var(--color-border-strong);
+      border-radius: 12px;
+      background: rgb(22 32 50 / 0.7);
+      cursor: pointer;
+    }
+
+    .menu-toggle :global(svg) {
+      width: 22px;
+      height: 22px;
+      grid-area: 1 / 1;
+    }
+
+    .menu-toggle__close,
+    .menu-toggle[aria-expanded='true'] .menu-toggle__open {
+      display: none;
+    }
+
+    .menu-toggle[aria-expanded='true'] .menu-toggle__close {
+      display: block;
+    }
+
+    /* Sem JS o menu aparece como lista simples logo abaixo do cabeçalho. */
+    .site-nav {
+      position: absolute;
+      top: var(--header-h);
+      inset-inline: 0;
+      padding: var(--space-4) var(--gutter) var(--space-5);
+      background: rgb(11 17 32 / 0.97);
+      border-bottom: 1px solid var(--color-border);
+    }
+
+    :global(.js) .site-nav:not([data-open='true']) {
+      display: none;
+    }
+
+    .site-nav__list {
+      display: grid;
+      gap: 0.15rem;
+    }
+
+    .site-nav__link {
+      padding: 0.8rem 0.25rem;
+      font-size: var(--text-lg);
+      border-bottom: 1px solid var(--color-border);
+    }
+
+    .site-nav__link[aria-current] {
+      color: var(--color-accent);
+    }
+
+    .site-nav__actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-4);
+      margin-top: var(--space-5);
+    }
+
+    .nav-cta {
+      min-height: 46px;
+      padding-inline: 1.3rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .site-nav[data-open='true'] {
+      animation: menu-in 220ms var(--ease);
+    }
+  }
+
+  @keyframes menu-in {
+    from {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+  }
+</style>
+
+<script>
+  const header = document.querySelector<HTMLElement>('[data-header]');
+  const toggle = document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
+  const nav = document.querySelector<HTMLElement>('[data-nav]');
+  const label = document.querySelector<HTMLElement>('[data-menu-label]');
+  const desktop = window.matchMedia('(min-width: 1100px)');
+
+  function setOpen(open: boolean, returnFocus = false) {
+    if (!toggle || !nav) return;
+    toggle.setAttribute('aria-expanded', String(open));
+    nav.dataset.open = String(open);
+    if (label) label.textContent = (open ? toggle.dataset.labelClose : toggle.dataset.labelOpen) ?? '';
+    if (open) nav.querySelector<HTMLElement>('a')?.focus();
+    else if (returnFocus) toggle.focus();
+  }
+
+  toggle?.addEventListener('click', () => setOpen(toggle.getAttribute('aria-expanded') !== 'true'));
+  nav?.addEventListener('click', (e) => {
+    if ((e.target as HTMLElement).closest('a') && !desktop.matches) setOpen(false);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && nav?.dataset.open === 'true') setOpen(false, true);
+  });
+  // Fecha ao sair do menu com Tab (o foco não fica preso atrás do painel).
+  nav?.addEventListener('focusout', (e) => {
+    const next = e.relatedTarget as Node | null;
+    if (!desktop.matches && nav.dataset.open === 'true' && next && !nav.contains(next) && next !== toggle) setOpen(false);
+  });
+  desktop.addEventListener('change', () => setOpen(false));
+
+  // Fundo do cabeçalho após rolar.
+  const onScroll = () => {
+    if (header) header.dataset.scrolled = String(window.scrollY > 8);
+  };
+  onScroll();
+  window.addEventListener('scroll', onScroll, { passive: true });
+
+  // Seção ativa no menu.
+  const links = new Map<string, HTMLAnchorElement>();
+  document.querySelectorAll<HTMLAnchorElement>('[data-nav-link]').forEach((a) => links.set(a.dataset.navLink!, a));
+  const sections = [...links.keys()].map((id) => document.getElementById(id)).filter((s): s is HTMLElement => !!s);
+  if (sections.length && 'IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          links.forEach((a) => a.removeAttribute('aria-current'));
+          links.get(entry.target.id)?.setAttribute('aria-current', 'location');
+        }
+      },
+      { rootMargin: '-45% 0px -50% 0px' },
+    );
+    sections.forEach((s) => observer.observe(s));
+  }
+</script>

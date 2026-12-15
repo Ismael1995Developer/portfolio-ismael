@@ -1,0 +1,203 @@
+---
+import Mail from '@lucide/astro/icons/mail';
+import FileDown from '@lucide/astro/icons/file-down';
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
+import BrandIcon from '../ui/BrandIcon.astro';
+import Photo from '../ui/Photo.astro';
+import { contact, contactSection } from '../../data/contact.ts';
+import { profile } from '../../data/profile.ts';
+import { useTranslations } from '../../i18n/ui.ts';
+
+const t = useTranslations();
+const handle = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '');
+---
+
+<section id="contato" class="section contact" aria-labelledby="contato-title">
+  <div class="container">
+    <div class="contact__panel" data-reveal>
+      <div class="contact__text">
+        <p class="contact__eyebrow mono">{t('contact.eyebrow')}</p>
+        <h2 id="contato-title">{contactSection.title}</h2>
+        <p class="contact__desc">{contactSection.description}</p>
+
+        <ul class="channels">
+          <li>
+            <a class="channel" href={contact.linkedin.url} target="_blank" rel="noopener noreferrer">
+              <BrandIcon name="linkedin" />
+              <span><strong>LinkedIn</strong><small class="mono">{handle(contact.linkedin.url)}</small></span>
+              <ArrowUpRight class="channel__arrow" aria-hidden="true" />
+              <span class="visually-hidden">{t('external')}</span>
+            </a>
+          </li>
+          <li>
+            <a class="channel" href={contact.github.url} target="_blank" rel="noopener noreferrer">
+              <BrandIcon name="github" />
+              <span><strong>GitHub</strong><small class="mono">{handle(contact.github.url)}</small></span>
+              <ArrowUpRight class="channel__arrow" aria-hidden="true" />
+              <span class="visually-hidden">{t('external')}</span>
+            </a>
+          </li>
+          {
+            contact.email && (
+              <li>
+                <a class="channel" href={`mailto:${contact.email}`}>
+                  <Mail aria-hidden="true" />
+                  <span><strong>{t('contact.email')}</strong><small class="mono">{contact.email}</small></span>
+                </a>
+              </li>
+            )
+          }
+          {
+            contact.whatsapp && (
+              <li>
+                <a class="channel" href={`https://wa.me/${contact.whatsapp}`} target="_blank" rel="noopener noreferrer">
+                  <BrandIcon name="whatsapp" />
+                  <span><strong>{t('contact.whatsapp')}</strong><small class="mono">+{contact.whatsapp}</small></span>
+                  <ArrowUpRight class="channel__arrow" aria-hidden="true" />
+                  <span class="visually-hidden">{t('external')}</span>
+                </a>
+              </li>
+            )
+          }
+          {
+            contact.resume && (
+              <li>
+                <a class="channel" href={contact.resume} download>
+                  <FileDown aria-hidden="true" />
+                  <span><strong>{t('contact.resume')}</strong><small class="mono">PDF</small></span>
+                </a>
+              </li>
+            )
+          }
+        </ul>
+      </div>
+
+      <div class="contact__photo">
+        <Photo photo={profile.photos.professional} sizes="(min-width: 960px) 320px, 70vw" widths={[320, 480, 640]} />
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .contact__panel {
+    display: grid;
+    gap: var(--space-6);
+    align-items: center;
+    padding: clamp(1.75rem, 1rem + 4vw, 4rem);
+    border: 1px solid rgb(59 130 246 / 0.3);
+    border-radius: calc(var(--radius-lg) + 6px);
+    background:
+      radial-gradient(700px 300px at 100% 0%, rgb(34 211 238 / 0.12), transparent 70%),
+      radial-gradient(600px 300px at 0% 100%, rgb(59 130 246 / 0.16), transparent 70%),
+      var(--color-surface);
+    box-shadow: 0 40px 80px -40px rgb(37 99 235 / 0.45);
+  }
+
+  @media (min-width: 960px) {
+    .contact__panel {
+      grid-template-columns: 1fr 320px;
+    }
+  }
+
+  .contact__eyebrow {
+    color: var(--color-accent);
+    font-size: var(--text-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  h2 {
+    margin-top: var(--space-3);
+    font-size: var(--text-3xl);
+    letter-spacing: -0.03em;
+  }
+
+  .contact__desc {
+    margin-top: var(--space-4);
+    max-width: 56ch;
+    color: #cbd5e1;
+    font-size: var(--text-lg);
+  }
+
+  .channels {
+    list-style: none;
+    display: grid;
+    gap: var(--space-3);
+    margin-top: var(--space-6);
+  }
+
+  @media (min-width: 640px) {
+    .channels {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .channel {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: 64px;
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius);
+    background: rgb(11 17 32 / 0.5);
+    text-decoration: none;
+    transition:
+      border-color var(--duration) var(--ease),
+      background-color var(--duration) var(--ease);
+  }
+
+  .channel:hover {
+    border-color: rgb(59 130 246 / 0.6);
+    background: rgb(11 17 32 / 0.8);
+  }
+
+  .channel > :global(svg:first-child) {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    color: #93c5fd;
+  }
+
+  .channel span {
+    display: grid;
+    min-width: 0;
+  }
+
+  .channel small {
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .channel :global(.channel__arrow) {
+    width: 16px;
+    height: 16px;
+    margin-left: auto;
+    color: var(--color-text-muted);
+    flex-shrink: 0;
+  }
+
+  .contact__photo {
+    justify-self: center;
+    width: min(100%, 320px);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    border: 1px solid var(--color-border-strong);
+  }
+
+  .contact__photo :global(img) {
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+  }
+
+  @media (max-width: 959.98px) {
+    .contact__photo {
+      display: none;
+    }
+  }
+</style>

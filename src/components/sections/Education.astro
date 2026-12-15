@@ -1,0 +1,120 @@
+---
+import GraduationCap from '@lucide/astro/icons/graduation-cap';
+import BookOpen from '@lucide/astro/icons/book-open';
+import Compass from '@lucide/astro/icons/compass';
+import SectionHeading from '../ui/SectionHeading.astro';
+import { education } from '../../data/education.ts';
+import type { EducationItem } from '../../data/types.ts';
+import { useTranslations } from '../../i18n/ui.ts';
+
+const t = useTranslations();
+const groups: { kind: EducationItem['kind']; icon: typeof BookOpen }[] = [
+  { kind: 'concluida', icon: GraduationCap },
+  { kind: 'estudo', icon: BookOpen },
+  { kind: 'interesse', icon: Compass },
+];
+---
+
+<section id="formacao" class="section" aria-labelledby="formacao-title">
+  <div class="container">
+    <SectionHeading index={6} eyebrow={t('education.eyebrow')} title={t('education.title')} id="formacao-title" />
+
+    <div class="edu">
+      {
+        groups.map(({ kind, icon: Icon }) => {
+          const items = education.filter((e) => e.kind === kind);
+          if (!items.length) return null;
+          return (
+            <div class:list={['edu__col', `edu__col--${kind}`]} data-reveal>
+              <h3>
+                <Icon aria-hidden="true" />
+                {t(`education.${kind}`)}
+              </h3>
+              <ul>
+                {items.map((item) => (
+                  <li>
+                    <span class="edu__title">{item.title}</span>
+                    {item.description && <span class="edu__desc">{item.description}</span>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        })
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .edu {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  @media (min-width: 900px) {
+    .edu {
+      grid-template-columns: 1.1fr 1fr 1fr;
+    }
+  }
+
+  .edu__col {
+    padding: clamp(1.25rem, 1rem + 1vw, 1.75rem);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: rgb(22 32 50 / 0.55);
+  }
+
+  .edu__col--concluida {
+    border-color: rgb(59 130 246 / 0.35);
+    background: linear-gradient(180deg, rgb(59 130 246 / 0.1), rgb(22 32 50 / 0.55));
+  }
+
+  h3 {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: var(--text-base);
+    font-family: var(--font-mono);
+    font-weight: 600;
+    letter-spacing: 0;
+    color: var(--color-accent);
+  }
+
+  h3 :global(svg) {
+    width: 18px;
+    height: 18px;
+  }
+
+  ul {
+    list-style: none;
+    display: grid;
+    gap: var(--space-3);
+    margin-top: var(--space-4);
+  }
+
+  li {
+    display: grid;
+    gap: 0.15rem;
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  li:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  .edu__title {
+    font-weight: 500;
+  }
+
+  .edu__col--concluida .edu__title {
+    font-size: var(--text-lg);
+  }
+
+  .edu__desc {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+</style>

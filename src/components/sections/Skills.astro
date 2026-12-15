@@ -1,0 +1,196 @@
+---
+import LayoutTemplate from '@lucide/astro/icons/layout-template';
+import Server from '@lucide/astro/icons/server';
+import Database from '@lucide/astro/icons/database';
+import Cloud from '@lucide/astro/icons/cloud';
+import Bot from '@lucide/astro/icons/bot';
+import Building from '@lucide/astro/icons/building';
+import ShieldCheck from '@lucide/astro/icons/shield-check';
+import SectionHeading from '../ui/SectionHeading.astro';
+import Tag from '../ui/Tag.astro';
+import { skillGroups } from '../../data/skills.ts';
+import type { SkillIcon } from '../../data/types.ts';
+import { useTranslations } from '../../i18n/ui.ts';
+
+const t = useTranslations();
+const icons: Record<SkillIcon, typeof Server> = {
+  layout: LayoutTemplate,
+  server: Server,
+  database: Database,
+  cloud: Cloud,
+  bot: Bot,
+  building: Building,
+  shield: ShieldCheck,
+};
+---
+
+<section id="competencias" class="section" aria-labelledby="competencias-title">
+  <div class="container">
+    <SectionHeading index={2} eyebrow={t('skills.eyebrow')} title={t('skills.title')} intro={t('skills.intro')} id="competencias-title" />
+
+    <p class="legend" aria-hidden="true">
+      <Tag>{t('skills.legend.pratica')}</Tag>
+      <Tag variant="study">{t('skills.legend.estudo')}</Tag>
+    </p>
+
+    <ul class="bento">
+      {
+        skillGroups.map((group) => {
+          const Icon = icons[group.icon];
+          return (
+            <li class:list={['bento__card', `span-${group.span}`, { 'is-featured': group.featured }]} data-reveal>
+              <div class="bento__head">
+                <span class="bento__icon">
+                  <Icon aria-hidden="true" />
+                </span>
+                <h3>{group.title}</h3>
+              </div>
+              <p class="bento__desc">{group.description}</p>
+              <ul class="bento__skills" aria-label={`Tecnologias de ${group.title}`}>
+                {group.skills.map((s) => (
+                  <li>
+                    <Tag variant={s.level === 'estudo' ? 'study' : group.featured ? 'accent' : 'default'}>
+                      {s.name}
+                      {s.level === 'estudo' && <span class="visually-hidden"> ({t('skills.legend.estudo').toLowerCase()})</span>}
+                    </Tag>
+                  </li>
+                ))}
+              </ul>
+            </li>
+          );
+        })
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  .legend {
+    display: flex;
+    gap: var(--space-2);
+    margin: calc(-1 * var(--space-5)) 0 var(--space-5);
+  }
+
+  .bento {
+    list-style: none;
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  @media (min-width: 720px) {
+    .bento {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .span-4,
+    .span-6 {
+      grid-column: span 2;
+    }
+  }
+
+  @media (min-width: 1100px) {
+    .bento {
+      grid-template-columns: repeat(6, 1fr);
+    }
+
+    .span-2 {
+      grid-column: span 2;
+    }
+
+    .span-3 {
+      grid-column: span 3;
+    }
+
+    .span-4 {
+      grid-column: span 4;
+    }
+
+    .span-6 {
+      grid-column: span 6;
+    }
+  }
+
+  .bento__card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: clamp(1.25rem, 1rem + 1vw, 1.75rem);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: linear-gradient(180deg, rgb(28 41 64 / 0.7), rgb(22 32 50 / 0.55));
+    box-shadow: var(--shadow);
+    transition:
+      border-color var(--duration) var(--ease),
+      box-shadow var(--duration) var(--ease),
+      transform var(--duration) var(--ease);
+  }
+
+  .bento__card:hover {
+    border-color: rgb(59 130 246 / 0.4);
+    box-shadow: var(--shadow-hover);
+  }
+
+  .bento__card.is-featured {
+    border-color: rgb(34 211 238 / 0.28);
+    background:
+      radial-gradient(500px 220px at 100% 0%, rgb(34 211 238 / 0.1), transparent 70%),
+      linear-gradient(180deg, rgb(28 41 64 / 0.8), rgb(22 32 50 / 0.6));
+  }
+
+  .bento__head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .bento__icon {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    border: 1px solid rgb(59 130 246 / 0.35);
+    background: rgb(59 130 246 / 0.1);
+    color: #93c5fd;
+  }
+
+  .is-featured .bento__icon {
+    border-color: rgb(34 211 238 / 0.4);
+    background: rgb(34 211 238 / 0.1);
+    color: var(--color-accent);
+  }
+
+  .bento__icon :global(svg) {
+    width: 20px;
+    height: 20px;
+  }
+
+  h3 {
+    font-size: var(--text-lg);
+  }
+
+  .bento__desc {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .bento__skills {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-top: auto;
+    padding-top: var(--space-2);
+  }
+
+  .bento__card:hover :global(.tag:not(.tag--study)) {
+    border-color: rgb(59 130 246 / 0.35);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .bento__card:hover {
+      transform: translateY(-2px);
+    }
+  }
+</style>
