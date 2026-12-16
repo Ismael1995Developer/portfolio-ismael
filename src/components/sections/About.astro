@@ -12,6 +12,7 @@ import { useTranslations } from '../../i18n/ui.ts';
 const t = useTranslations();
 const degrees = education.filter((e) => e.kind === 'concluida').map((e) => e.title);
 const ongoing = education.filter((e) => e.kind === 'andamento').map((e) => e.title);
+const { journey, strengths } = profile.about;
 ---
 
 <section id="sobre" class="section" aria-labelledby="sobre-title">
@@ -32,6 +33,33 @@ const ongoing = education.filter((e) => e.kind === 'andamento').map((e) => e.tit
           <p>{profile.about.closing}</p>
         </blockquote>
 
+        <h3 class="about__subtitle mono">{t('about.journey')}</h3>
+        <ol class="journey">
+          {
+            journey.map((step, i) => (
+              <li class="journey__step" data-reveal data-i={i}>
+                <span class="journey__n mono" aria-hidden="true">
+                  {String(i + 1).padStart(2, '0')}
+                </span>
+                <strong>{step.title}</strong>
+                <span class="journey__detail">{step.detail}</span>
+              </li>
+            ))
+          }
+        </ol>
+
+        <h3 class="about__subtitle mono">{t('about.strengths')}</h3>
+        <ul class="strengths">
+          {
+            strengths.map((item, i) => (
+              <li data-reveal data-i={i}>
+                <strong>{item.title}</strong>
+                <span>{item.text}</span>
+              </li>
+            ))
+          }
+        </ul>
+
         <h3 class="visually-hidden">{t('about.facts')}</h3>
         <dl class="facts">
           <div class="fact">
@@ -44,7 +72,7 @@ const ongoing = education.filter((e) => e.kind === 'andamento').map((e) => e.tit
           </div>
           <div class="fact">
             <dt><Rocket aria-hidden="true" />{t('about.fact.parallel')}</dt>
-            <dd>{profile.parallel.company}: {profile.parallel.description.toLowerCase()}</dd>
+            <dd>{profile.parallel.company}: {profile.parallel.description.charAt(0).toLowerCase() + profile.parallel.description.slice(1)}</dd>
           </div>
           <div class="fact">
             <dt><GraduationCap aria-hidden="true" />{t('about.fact.education')}</dt>
@@ -95,7 +123,7 @@ const ongoing = education.filter((e) => e.kind === 'andamento').map((e) => e.tit
     display: grid;
     gap: var(--space-4);
     max-width: 68ch;
-    color: #cbd5e1;
+    color: var(--color-text-soft);
     font-size: var(--text-lg);
   }
 
@@ -111,7 +139,7 @@ const ongoing = education.filter((e) => e.kind === 'andamento').map((e) => e.tit
     padding: var(--space-4) var(--space-5);
     border-left: 3px solid var(--color-primary);
     border-radius: 0 var(--radius) var(--radius) 0;
-    background: linear-gradient(90deg, rgb(59 130 246 / 0.1), transparent);
+    background: linear-gradient(90deg, var(--color-primary-tint), transparent);
     color: var(--color-text);
   }
 
@@ -131,7 +159,7 @@ const ongoing = education.filter((e) => e.kind === 'andamento').map((e) => e.tit
     padding: var(--space-4);
     border: 1px solid var(--color-border);
     border-radius: var(--radius);
-    background: rgb(22 32 50 / 0.55);
+    background: var(--color-surface-glass);
   }
 
   .fact dt {
@@ -161,5 +189,124 @@ const ongoing = education.filter((e) => e.kind === 'andamento').map((e) => e.tit
     margin: 0.35rem 0 0;
     font-size: var(--text-base);
     color: var(--color-text);
+  }
+
+  .about__subtitle {
+    margin-top: var(--space-5);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-accent);
+  }
+
+  /* Trilha da carreira: lista ordenada com linha de ligação. */
+  .journey {
+    list-style: none;
+    position: relative;
+    display: grid;
+    gap: var(--space-2);
+    font-size: var(--text-base);
+  }
+
+  @media (min-width: 640px) {
+    .journey {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  .journey__step {
+    position: relative;
+    display: grid;
+    gap: 0.1rem;
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-surface-glass);
+    transition:
+      border-color var(--dur-micro) var(--ease),
+      transform var(--dur-micro) var(--ease);
+  }
+
+  .journey__step:last-child {
+    border-color: var(--color-accent-border);
+    background: var(--color-accent-tint);
+  }
+
+  .journey__step:hover {
+    border-color: var(--color-primary-border);
+  }
+
+  .journey__n {
+    font-size: var(--text-xs);
+    color: var(--color-primary-text);
+  }
+
+  .journey__step strong {
+    color: var(--color-text);
+  }
+
+  .journey__detail {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    line-height: 1.45;
+  }
+
+  /* Seta entre as etapas (decorativa). */
+  .journey__step:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    width: 8px;
+    height: 8px;
+    border-top: 2px solid var(--color-primary);
+    border-right: 2px solid var(--color-primary);
+    left: 50%;
+    bottom: -7px;
+    transform: translateX(-50%) rotate(135deg);
+    background: var(--color-bg);
+  }
+
+  @media (min-width: 640px) {
+    .journey__step:not(:last-child)::after {
+      left: auto;
+      right: -7px;
+      top: 50%;
+      bottom: auto;
+      transform: translateY(-50%) rotate(45deg);
+    }
+
+    .journey__step:nth-child(3n)::after {
+      display: none;
+    }
+  }
+
+  .strengths {
+    list-style: none;
+    display: grid;
+    gap: var(--space-3);
+    font-size: var(--text-base);
+  }
+
+  @media (min-width: 640px) {
+    .strengths {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .strengths li {
+    display: grid;
+    gap: 0.15rem;
+    padding-left: var(--space-4);
+    border-left: 2px solid var(--color-primary-border);
+  }
+
+  .strengths strong {
+    color: var(--color-text);
+  }
+
+  .strengths span {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
   }
 </style>

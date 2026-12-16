@@ -1,0 +1,153 @@
+import type { Diagram, DiagramId } from './types.ts';
+
+/**
+ * Diagramas de arquitetura simplificados (renderizados em SVG por ArchitectureDiagram.astro).
+ * LegisPro, LeadForge e infraestrutura refletem os repositórios; os corporativos (MyFamily) são
+ * genéricos e marcados como ilustrativos: sem nomes internos, IDs, prompts ou fluxos sensíveis.
+ */
+export const diagrams: Record<DiagramId, Diagram> = {
+  legispro: {
+    title: 'Arquitetura do LegisPro',
+    columns: [
+      { title: 'Interface', nodes: [{ id: 'painel', label: 'Painel do escritório', detail: 'React · Server Components' }, { id: 'site', label: 'Site do produto', detail: 'Planos e cadastro' }] },
+      { title: 'Aplicação', nodes: [{ id: 'next', label: 'Next.js App Router', detail: 'Route Handlers (API)' }, { id: 'auth', label: 'Autenticação', detail: 'Sessão e permissões (RBAC)' }] },
+      { title: 'Domínio', nodes: [{ id: 'tenant', label: 'Contexto do tenant', detail: 'Isolamento por organização' }, { id: 'regras', label: 'Regras de negócio', detail: 'Validação com Zod' }] },
+      { title: 'Dados e integrações', nodes: [{ id: 'db', label: 'PostgreSQL', detail: 'Prisma ORM' }, { id: 'ext', label: 'Integrações', detail: 'Publicações, agenda, e-mail' }] },
+    ],
+    edges: [
+      { from: 'painel', to: 'next', label: 'Páginas e chamadas à API' },
+      { from: 'site', to: 'next', label: 'Oferta de planos lida no servidor' },
+      { from: 'next', to: 'auth', label: 'Cada rota exige sessão e permissão' },
+      { from: 'auth', to: 'tenant', label: 'Resolve a organização do usuário' },
+      { from: 'tenant', to: 'regras', label: 'Toda consulta é limitada à organização' },
+      { from: 'regras', to: 'db', label: 'Persistência com Prisma' },
+      { from: 'regras', to: 'ext', label: 'Diário de Justiça, Google Agenda, SMTP' },
+    ],
+  },
+  leadforge: {
+    title: 'Arquitetura do LeadForge OS',
+    columns: [
+      { title: 'Canais', nodes: [{ id: 'painel', label: 'Painel de operações', detail: 'Next.js · React' }, { id: 'site', label: 'Site institucional', detail: 'Astro' }, { id: 'wa', label: 'WhatsApp', detail: 'Conversas com clientes' }] },
+      { title: 'Serviços', nodes: [{ id: 'api', label: 'API', detail: 'NestJS · rotas Next.js' }, { id: 'gw', label: 'Gateway de mensagens', detail: 'Node · Fastify · Baileys' }, { id: 'worker', label: 'Worker de prospecção', detail: 'Python' }] },
+      { title: 'Domínio', nodes: [{ id: 'crm', label: 'CRM e pipelines', detail: 'Clientes e oportunidades' }, { id: 'com', label: 'Comercial', detail: 'Propostas e cobranças' }, { id: 'auto', label: 'Automações e IA', detail: 'Tarefas e fluxos' }] },
+      { title: 'Dados e externos', nodes: [{ id: 'db', label: 'PostgreSQL', detail: 'Prisma ORM' }, { id: 'hooks', label: 'Webhooks e APIs', detail: 'Pagamentos, n8n' }] },
+    ],
+    edges: [
+      { from: 'painel', to: 'api', label: 'HTTP autenticado' },
+      { from: 'site', to: 'api', label: 'Formulários e checkout' },
+      { from: 'wa', to: 'gw', label: 'Sessão do WhatsApp' },
+      { from: 'gw', to: 'api', label: 'Eventos de mensagem' },
+      { from: 'worker', to: 'api', label: 'Leads prospectados' },
+      { from: 'api', to: 'crm', label: 'Regras de negócio por domínio' },
+      { from: 'api', to: 'com', label: 'Fluxo comercial' },
+      { from: 'api', to: 'auto', label: 'Disparo de automações' },
+      { from: 'crm', to: 'db', label: 'Persistência' },
+      { from: 'auto', to: 'hooks', label: 'Integrações por webhook' },
+    ],
+  },
+  'myfamily-integracao': {
+    title: 'Integração de estoque (ilustrativo)',
+    illustrative: true,
+    columns: [
+      { title: 'ERP', nodes: [{ id: 'bc', label: 'Business Central', detail: 'Dynamics 365 · estoque' }] },
+      { title: 'Orquestração', nodes: [{ id: 'pa', label: 'Power Automate', detail: 'Fluxos agendados' }, { id: 'sp', label: 'SharePoint', detail: 'Mapeamento e logs' }] },
+      { title: 'E-commerce', nodes: [{ id: 'ps', label: 'PrestaShop', detail: 'Canais B2B e B2C' }] },
+    ],
+    edges: [
+      { from: 'bc', to: 'pa', label: 'Leitura de estoque via API REST e OData (JSON)' },
+      { from: 'pa', to: 'sp', label: 'Mapeamento por SKU e EAN, validações e logs de execução' },
+      { from: 'pa', to: 'ps', label: 'Atualização do estoque na loja' },
+    ],
+  },
+  'myfamily-crm': {
+    title: 'Migração e qualidade de dados do CRM (ilustrativo)',
+    illustrative: true,
+    columns: [
+      { title: 'Origem', nodes: [{ id: 'xls', label: 'CRM em planilhas', detail: 'Excel compartilhado' }] },
+      { title: 'Tratamento', nodes: [{ id: 'pa', label: 'Power Automate', detail: 'Limpeza e normalização' }, { id: 'rules', label: 'Regras de qualidade', detail: 'Duplicidades e classificação' }] },
+      { title: 'Destino', nodes: [{ id: 'sp', label: 'SharePoint Lists', detail: 'CRM estruturado' }, { id: 'logs', label: 'Logs e indicadores', detail: 'Rastreabilidade' }] },
+    ],
+    edges: [
+      { from: 'xls', to: 'pa', label: 'Migração dos registros' },
+      { from: 'pa', to: 'rules', label: 'Validação, normalização e identificação de duplicidades' },
+      { from: 'rules', to: 'sp', label: 'Leads classificados' },
+      { from: 'pa', to: 'logs', label: 'Histórico de movimentações' },
+    ],
+  },
+  'ia-atendimento': {
+    title: 'Atendimento com IA (ilustrativo)',
+    illustrative: true,
+    columns: [
+      { title: 'Entrada', nodes: [{ id: 'canal', label: 'Canais de atendimento', detail: 'Mensagens recebidas' }] },
+      { title: 'Triagem', nodes: [{ id: 'triagem', label: 'Agente de triagem', detail: 'Classificação B2B / B2C' }] },
+      { title: 'Especialistas', nodes: [{ id: 'agentes', label: 'Agentes especializados', detail: 'Pré-vendas e atendimento' }, { id: 'regras', label: 'Regras de negócio', detail: 'Políticas e limites' }] },
+      { title: 'Saída', nodes: [{ id: 'crm', label: 'CRM', detail: 'Registro e distribuição' }, { id: 'humano', label: 'Atendimento humano', detail: 'Transferência' }] },
+    ],
+    edges: [
+      { from: 'canal', to: 'triagem', label: 'Nova conversa' },
+      { from: 'triagem', to: 'agentes', label: 'Encaminha conforme o perfil' },
+      { from: 'agentes', to: 'regras', label: 'Consulta as regras antes de responder' },
+      { from: 'agentes', to: 'crm', label: 'Registra o lead e distribui o atendimento' },
+      { from: 'agentes', to: 'humano', label: 'Transfere quando a conversa exige uma pessoa' },
+    ],
+  },
+  agentes: {
+    title: 'Agentes de IA e automações',
+    columns: [
+      { title: 'Entrada', nodes: [{ id: 'msg', label: 'Mensagens e eventos', detail: 'WhatsApp, webhooks' }] },
+      { title: 'Orquestração', nodes: [{ id: 'flow', label: 'Automações', detail: 'Regras e filas de trabalho' }] },
+      { title: 'Agentes', nodes: [{ id: 'ag', label: 'Agentes especializados', detail: 'Uma responsabilidade cada' }] },
+      { title: 'Ferramentas', nodes: [{ id: 'crm', label: 'CRM', detail: 'Contexto do cliente' }, { id: 'mcp', label: 'Ferramentas MCP', detail: 'APIs e serviços' }] },
+    ],
+    edges: [
+      { from: 'msg', to: 'flow', label: 'Evento recebido' },
+      { from: 'flow', to: 'ag', label: 'Aciona o agente responsável' },
+      { from: 'ag', to: 'crm', label: 'Consulta e atualiza o histórico' },
+      { from: 'ag', to: 'mcp', label: 'Usa ferramentas com permissões definidas' },
+    ],
+  },
+  mcp: {
+    title: 'Infraestrutura MCP',
+    columns: [
+      { title: 'Clientes', nodes: [{ id: 'agents', label: 'Agentes de IA', detail: 'Assistentes e automações' }] },
+      { title: 'Camada MCP', nodes: [{ id: 'servers', label: 'Servidores MCP', detail: 'Containers Docker' }, { id: 'secrets', label: 'Credenciais', detail: 'Gestão centralizada' }] },
+      { title: 'Serviços', nodes: [{ id: 'apis', label: 'APIs e serviços externos' }] },
+    ],
+    edges: [
+      { from: 'agents', to: 'servers', label: 'Chamadas de ferramentas pelo protocolo MCP' },
+      { from: 'servers', to: 'secrets', label: 'Segredos fora dos agentes' },
+      { from: 'servers', to: 'apis', label: 'Integrações padronizadas' },
+    ],
+  },
+  website: {
+    title: 'Arquitetura de um website',
+    columns: [
+      { title: 'Visitante', nodes: [{ id: 'user', label: 'Navegador', detail: 'Desktop e mobile' }] },
+      { title: 'Entrega', nodes: [{ id: 'edge', label: 'DNS e CDN', detail: 'HTTPS e cache' }] },
+      { title: 'Site', nodes: [{ id: 'app', label: 'Páginas otimizadas', detail: 'SEO e dados estruturados' }] },
+      { title: 'Atendimento', nodes: [{ id: 'wa', label: 'WhatsApp', detail: 'Mensagem pronta' }, { id: 'form', label: 'Formulários', detail: 'Contato e agendamento' }] },
+    ],
+    edges: [
+      { from: 'user', to: 'edge', label: 'Acesso pelo domínio' },
+      { from: 'edge', to: 'app', label: 'Páginas servidas com cache' },
+      { from: 'app', to: 'wa', label: 'Botões de atendimento' },
+      { from: 'app', to: 'form', label: 'Pedidos de contato' },
+    ],
+  },
+  infra: {
+    title: 'Infraestrutura e deploy',
+    columns: [
+      { title: 'Código', nodes: [{ id: 'gh', label: 'GitHub', detail: 'Repositórios' }, { id: 'ci', label: 'GitHub Actions', detail: 'Testes e build' }] },
+      { title: 'Borda', nodes: [{ id: 'cf', label: 'Cloudflare', detail: 'DNS e proteção' }] },
+      { title: 'Servidor', nodes: [{ id: 'nginx', label: 'Nginx', detail: 'Proxy reverso e TLS' }] },
+      { title: 'Aplicações', nodes: [{ id: 'apps', label: 'Containers', detail: 'Docker Compose' }, { id: 'db', label: 'PostgreSQL', detail: 'Volumes persistentes' }] },
+    ],
+    edges: [
+      { from: 'gh', to: 'ci', label: 'Push dispara testes e build' },
+      { from: 'ci', to: 'apps', label: 'Deploy da nova versão' },
+      { from: 'cf', to: 'nginx', label: 'Tráfego filtrado' },
+      { from: 'nginx', to: 'apps', label: 'Encaminha para o container certo' },
+      { from: 'apps', to: 'db', label: 'Dados persistentes' },
+    ],
+  },
+};

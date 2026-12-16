@@ -15,8 +15,8 @@ const { variant = 'default' } = Astro.props;
     padding: 0.28rem 0.6rem;
     border: 1px solid var(--color-border);
     border-radius: 6px;
-    background: rgb(148 163 184 / 0.06);
-    color: #cbd5e1;
+    background: var(--color-surface-sunken);
+    color: var(--color-text-soft);
     font-size: var(--text-xs);
     line-height: 1.35;
     transition:
@@ -26,14 +26,14 @@ const { variant = 'default' } = Astro.props;
   }
 
   .tag--accent {
-    border-color: rgb(34 211 238 / 0.3);
-    background: rgb(34 211 238 / 0.08);
-    color: #a5f3fc;
+    border-color: var(--color-accent-border);
+    background: var(--color-accent-tint);
+    color: var(--color-accent-text);
   }
 
   .tag--study {
     border-style: dashed;
-    border-color: rgb(148 163 184 / 0.35);
+    border-color: var(--color-border-strong);
     background: transparent;
     color: var(--color-text-muted);
   }

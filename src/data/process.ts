@@ -1,24 +1,40 @@
 import type { ProcessStep } from './types.ts';
 
+/** Como eu trabalho: do problema à melhoria contínua. */
 export const processSteps: ProcessStep[] = [
   {
-    title: 'Compreensão do problema',
-    description: 'Entender o contexto do negócio, quem usa o sistema e qual dor precisa ser resolvida antes de pensar em tecnologia.',
+    title: 'Entender o problema',
+    description: 'Contexto do negócio, quem usa o sistema e qual dor precisa ser resolvida, antes de pensar em tecnologia.',
+    practices: ['Conversa com quem usa e com quem decide', 'Mapeamento do processo atual', 'Definição do que é sucesso'],
   },
   {
-    title: 'Análise dos requisitos',
-    description: 'Transformar necessidades em requisitos claros, regras de negócio e critérios de aceite verificáveis.',
+    title: 'Analisar requisitos',
+    description: 'Necessidades viram requisitos claros, regras de negócio e critérios de aceite verificáveis.',
+    practices: ['Regras de negócio explícitas', 'Critérios de aceite testáveis', 'Priorização do que entrega valor primeiro'],
   },
   {
-    title: 'Planejamento da arquitetura',
-    description: 'Escolher a solução mais simples que atende ao problema, pensando em dados, integrações, segurança e manutenção.',
+    title: 'Planejar a arquitetura',
+    description: 'A solução mais simples que resolve, considerando dados, integrações, segurança e manutenção.',
+    practices: ['Modelagem de dados', 'Contratos de API e integrações', 'Riscos e segurança desde o início'],
   },
   {
-    title: 'Desenvolvimento e validação',
-    description: 'Construir em entregas pequenas, com testes automatizados, revisão e validação junto a quem vai usar.',
+    title: 'Desenvolver',
+    description: 'Entregas pequenas e revisáveis, com código tipado e fácil de manter.',
+    practices: ['TypeScript de ponta a ponta', 'Commits pequenos e revisão', 'Acessibilidade e performance como requisito'],
   },
   {
-    title: 'Implantação e melhoria contínua',
-    description: 'Publicar com processo de deploy confiável, acompanhar o uso e evoluir a solução a partir de dados reais.',
+    title: 'Testar e validar',
+    description: 'Testes automatizados e validação com quem vai usar, antes de publicar.',
+    practices: ['Testes unitários e de integração', 'Testes de ponta a ponta com Playwright', 'Validação com o usuário'],
+  },
+  {
+    title: 'Implantar',
+    description: 'Publicação com processo de deploy repetível e reversível.',
+    practices: ['CI/CD com GitHub Actions', 'Containers e ambientes reproduzíveis', 'Plano de reversão'],
+  },
+  {
+    title: 'Monitorar e melhorar',
+    description: 'Acompanhar o uso real, corrigir rápido e evoluir a partir de dados.',
+    practices: ['Logs e alertas', 'Métricas de uso e desempenho', 'Melhorias contínuas'],
   },
 ];

@@ -1,0 +1,273 @@
+---
+/**
+ * Diagrama de arquitetura em SVG leve, gerado a partir de src/data/diagrams.ts (sem bibliotecas).
+ * Acessibilidade: a lista “Como as partes se conectam” é o equivalente em texto; em telas estreitas
+ * ela substitui o desenho. As linhas “desenham” ao entrar na tela e um pulso discreto (pausável) mostra o fluxo.
+ */
+import { diagrams } from '../data/diagrams.ts';
+import type { DiagramId } from '../data/types.ts';
+import { useTranslations } from '../i18n/ui.ts';
+
+interface Props {
+  id: DiagramId;
+}
+
+const { id } = Astro.props;
+const t = useTranslations();
+const diagram = diagrams[id];
+
+const W = 880;
+const PAD_X = 14;
+const HEAD = 36;
+const NODE_H = 60;
+const GAP_Y = 22;
+const colW = W / diagram.columns.length;
+const nodeW = colW - PAD_X * 2;
+const maxRows = Math.max(...diagram.columns.map((c) => c.nodes.length));
+const H = HEAD + maxRows * (NODE_H + GAP_Y) - GAP_Y + 16;
+
+type Box = { x: number; y: number; col: number; label: string; detail?: string };
+const boxes = new Map<string, Box>();
+diagram.columns.forEach((column, c) => {
+  const offset = ((maxRows - column.nodes.length) * (NODE_H + GAP_Y)) / 2;
+  column.nodes.forEach((node, r) => {
+    boxes.set(node.id, { x: c * colW + PAD_X, y: HEAD + offset + r * (NODE_H + GAP_Y), col: c, label: node.label, detail: node.detail });
+  });
+});
+
+const edges = diagram.edges.map((e) => {
+  const a = boxes.get(e.from)!;
+  const b = boxes.get(e.to)!;
+  let d: string;
+  if (a.col === b.col) {
+    const [top, bottom] = a.y < b.y ? [a, b] : [b, a];
+    const x = a.x + nodeW / 2;
+    d = `M${x} ${top.y + NODE_H} L${x} ${bottom.y}`;
+  } else {
+    const forward = a.col < b.col;
+    const x1 = forward ? a.x + nodeW : a.x;
+    const x2 = forward ? b.x : b.x + nodeW;
+    const y1 = a.y + NODE_H / 2;
+    const y2 = b.y + NODE_H / 2;
+    const mid = (x1 + x2) / 2;
+    d = `M${x1} ${y1} C${mid} ${y1}, ${mid} ${y2}, ${x2} ${y2}`;
+  }
+  return { ...e, d, fromLabel: a.label, toLabel: b.label };
+});
+const titleId = `diagram-${id}-title`;
+---
+
+<figure class="diagram" data-reveal>
+  <svg class="diagram__svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby={titleId} preserveAspectRatio="xMidYMid meet">
+    <title id={titleId}>{diagram.title}</title>
+    {
+      diagram.columns.map((column, c) => (
+        <text class="diagram__col" x={c * colW + colW / 2} y="18" text-anchor="middle">
+          {column.title.toUpperCase()}
+        </text>
+      ))
+    }
+    <g class="diagram__edges">
+      {edges.map((e, i) => <path class="diagram__edge" d={e.d} pathLength="1" data-i={i} />)}
+    </g>
+    <g class="diagram__pulses" aria-hidden="true">
+      {edges.map((e, i) => <path class="diagram__pulse ambient" d={e.d} pathLength="1" data-i={i} />)}
+    </g>
+    {
+      [...boxes.values()].map((b) => (
+        <g class="diagram__node">
+          <rect x={b.x} y={b.y} width={nodeW} height={NODE_H} rx="12" />
+          <text class="diagram__label" x={b.x + nodeW / 2} y={b.y + (b.detail ? 26 : 35)} text-anchor="middle">
+            {b.label}
+          </text>
+          {b.detail && (
+            <text class="diagram__detail" x={b.x + nodeW / 2} y={b.y + 44} text-anchor="middle">
+              {b.detail}
+            </text>
+          )}
+        </g>
+      ))
+    }
+  </svg>
+
+  <figcaption class="diagram__caption">
+    <p class="diagram__title"><strong>{diagram.title}</strong></p>
+    {diagram.illustrative && <p class="diagram__note">{t('diagram.illustrative')}</p>}
+    <h3 class="diagram__flows-title">{t('diagram.flows')}</h3>
+    <ol class="diagram__flows">
+      {
+        edges.map((e) => (
+          <li>
+            <span class="diagram__pair">
+              {e.fromLabel} <span aria-hidden="true">→</span>
+              <span class="visually-hidden"> para </span> {e.toLabel}
+            </span>
+            <span class="diagram__why">{e.label}</span>
+          </li>
+        ))
+      }
+    </ol>
+  </figcaption>
+</figure>
+
+<style>
+  .diagram {
+    margin: 0;
+    padding: clamp(1rem, 0.75rem + 1.5vw, 1.75rem);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background:
+      linear-gradient(var(--color-grid-line) 1px, transparent 1px) 0 0 / 28px 28px,
+      linear-gradient(90deg, var(--color-grid-line) 1px, transparent 1px) 0 0 / 28px 28px,
+      var(--color-surface-glass);
+  }
+
+  .diagram__svg {
+    display: none;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  @media (min-width: 640px) {
+    .diagram__svg {
+      display: block;
+    }
+  }
+
+  .diagram__col {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    fill: var(--color-accent);
+  }
+
+  .diagram__node rect {
+    fill: var(--color-surface);
+    stroke: var(--color-primary-border);
+    stroke-width: 1.5;
+    transition:
+      stroke var(--dur-micro) var(--ease),
+      fill var(--dur-micro) var(--ease);
+  }
+
+  .diagram__node:hover rect {
+    stroke: var(--color-accent);
+  }
+
+  .diagram__label {
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-weight: 600;
+    fill: var(--color-text);
+  }
+
+  .diagram__detail {
+    font-family: var(--font-sans);
+    font-size: 11.5px;
+    fill: var(--color-text-muted);
+  }
+
+  .diagram__edge {
+    fill: none;
+    stroke: var(--color-primary);
+    stroke-width: 1.75;
+    stroke-opacity: 0.7;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+
+  .diagram__pulse {
+    fill: none;
+    stroke: var(--color-accent);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-dasharray: 0.06 0.94;
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+
+  @media screen and (prefers-reduced-motion: no-preference) {
+    /* Linhas desenhadas em sequência quando o diagrama entra na tela. */
+    :global(.reveal-ready) .diagram:not(:global(.is-visible)) .diagram__edge {
+      stroke-dashoffset: 1;
+    }
+
+    :global(.reveal-ready) .diagram:global(.is-visible) .diagram__edge {
+      transition: stroke-dashoffset 900ms var(--ease);
+      transition-delay: calc(300ms + var(--i) * 120ms);
+    }
+
+    .diagram:global(.is-visible) .diagram__pulse {
+      opacity: 1;
+      animation: pulse-flow 2.8s linear infinite;
+      animation-delay: calc(1400ms + var(--i) * 350ms);
+    }
+  }
+
+  @keyframes pulse-flow {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  .diagram__caption {
+    margin-top: var(--space-4);
+  }
+
+  .diagram__title {
+    font-size: var(--text-sm);
+  }
+
+  .diagram__note {
+    margin-top: var(--space-1);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    font-style: italic;
+  }
+
+  .diagram__flows-title {
+    margin-top: var(--space-4);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-accent);
+  }
+
+  .diagram__flows {
+    display: grid;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+    padding-left: 1.25rem;
+    font-size: var(--text-sm);
+  }
+
+  @media (min-width: 900px) {
+    .diagram__flows {
+      grid-template-columns: 1fr 1fr;
+      column-gap: var(--space-6);
+    }
+  }
+
+  .diagram__flows li::marker {
+    color: var(--color-text-muted);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+  }
+
+  .diagram__pair {
+    display: block;
+    font-weight: 600;
+    color: var(--color-text);
+  }
+
+  .diagram__why {
+    display: block;
+    color: var(--color-text-muted);
+  }
+</style>

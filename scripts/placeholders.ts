@@ -128,13 +128,17 @@ await write(`${profileDir}/professional.webp`, profileSvg(960, 1200), 'webp');
 // Projetos com site usam capturas reais: ver scripts/screenshots.ts.
 const covers = [
   'integracoes-myfamily',
+  'qualidade-dados-crm',
+  'ia-atendimento',
   'sistema-financeiro',
   'mcp-dashboard',
   'agentes-ia',
   'infraestrutura-devops',
 ];
-for (const [i, slug] of covers.entries()) {
-  await write(`src/assets/images/projects/${slug}.webp`, coverSvg(i + 3), 'webp');
+// Semente derivada do slug: cada capa nova sai diferente das já existentes.
+const seedOf = (slug: string): number => [...slug].reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) % 997, 7);
+for (const slug of covers) {
+  await write(`src/assets/images/projects/${slug}.webp`, coverSvg(seedOf(slug)), 'webp');
 }
 
 await write('public/og-image.png', ogSvg(), 'png', forcePublic);

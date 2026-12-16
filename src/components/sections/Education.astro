@@ -1,21 +1,13 @@
 ---
 import GraduationCap from '@lucide/astro/icons/graduation-cap';
 import BookOpen from '@lucide/astro/icons/book-open';
-import Compass from '@lucide/astro/icons/compass';
+import Languages from '@lucide/astro/icons/languages';
 import SectionHeading from '../ui/SectionHeading.astro';
-import { education } from '../../data/education.ts';
-import type { EducationItem } from '../../data/types.ts';
+import Tag from '../ui/Tag.astro';
+import { education, courses, languages } from '../../data/education.ts';
 import { useTranslations } from '../../i18n/ui.ts';
 
 const t = useTranslations();
-const groups: { kind: EducationItem['kind']; icon: typeof BookOpen }[] = [
-  { kind: 'concluida', icon: GraduationCap },
-  { kind: 'andamento', icon: GraduationCap },
-  { kind: 'estudo', icon: BookOpen },
-  { kind: 'interesse', icon: Compass },
-];
-const formal = groups.slice(0, 2);
-const others = groups.slice(2);
 ---
 
 <section id="formacao" class="section" aria-labelledby="formacao-title">
@@ -23,52 +15,51 @@ const others = groups.slice(2);
     <SectionHeading index={6} eyebrow={t('education.eyebrow')} title={t('education.title')} id="formacao-title" />
 
     <div class="edu">
-      <div class="edu__col edu__col--concluida" data-reveal>
-        {
-          formal.map(({ kind, icon: Icon }) => {
-            const items = education.filter((e) => e.kind === kind);
-            if (!items.length) return null;
-            return (
-              <div class="edu__group">
-                <h3>
-                  <Icon aria-hidden="true" />
-                  {t(`education.${kind}`)}
-                </h3>
-                <ul>
-                  {items.map((item) => (
-                    <li>
-                      <span class="edu__title">{item.title}</span>
-                      {item.description && <span class="edu__desc">{item.description}</span>}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            );
-          })
-        }
+      <div class="edu__col edu__col--academic" data-reveal data-i="0">
+        <h3><GraduationCap aria-hidden="true" />{t('education.academic')}</h3>
+        <ul>
+          {
+            education.map((item) => (
+              <li>
+                <span class="edu__title">{item.title}</span>
+                {item.institution && <span class="edu__inst">{item.institution}</span>}
+                <span class="edu__status">
+                  <Tag variant={item.kind === 'andamento' ? 'accent' : 'default'}>{t(`education.${item.kind}`)}</Tag>
+                  {item.detail && <span class="edu__detail">{item.detail}</span>}
+                </span>
+              </li>
+            ))
+          }
+        </ul>
       </div>
-      {
-        others.map(({ kind, icon: Icon }) => {
-          const items = education.filter((e) => e.kind === kind);
-          if (!items.length) return null;
-          return (
-            <div class:list={['edu__col', `edu__col--${kind}`]} data-reveal>
-              <h3>
-                <Icon aria-hidden="true" />
-                {t(`education.${kind}`)}
-              </h3>
-              <ul>
-                {items.map((item) => (
-                  <li>
-                    <span class="edu__title">{item.title}</span>
-                    {item.description && <span class="edu__desc">{item.description}</span>}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          );
-        })
-      }
+
+      <div class="edu__col" data-reveal data-i="1">
+        <h3><BookOpen aria-hidden="true" />{t('education.courses')}</h3>
+        <ul>
+          {
+            courses.map((c) => (
+              <li>
+                <span class="edu__title">{c.title}</span>
+                {c.detail && <span class="edu__inst">{c.detail}</span>}
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+
+      <div class="edu__col" data-reveal data-i="2">
+        <h3><Languages aria-hidden="true" />{t('education.languages')}</h3>
+        <ul>
+          {
+            languages.map((l) => (
+              <li>
+                <span class="edu__title">{l.name}</span>
+                <span class="edu__inst">{l.level}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
     </div>
   </div>
 </section>
@@ -81,7 +72,8 @@ const others = groups.slice(2);
 
   @media (min-width: 900px) {
     .edu {
-      grid-template-columns: 1.1fr 1fr 1fr;
+      grid-template-columns: 1.3fr 1fr 0.9fr;
+      align-items: start;
     }
   }
 
@@ -89,12 +81,17 @@ const others = groups.slice(2);
     padding: clamp(1.25rem, 1rem + 1vw, 1.75rem);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
-    background: rgb(22 32 50 / 0.55);
+    background: var(--color-surface-glass);
+    transition: border-color var(--dur-comp) var(--ease);
   }
 
-  .edu__col--concluida {
-    border-color: rgb(59 130 246 / 0.35);
-    background: linear-gradient(180deg, rgb(59 130 246 / 0.1), rgb(22 32 50 / 0.55));
+  .edu__col:hover {
+    border-color: var(--color-primary-border);
+  }
+
+  .edu__col--academic {
+    border-color: var(--color-primary-border);
+    background: linear-gradient(180deg, var(--color-primary-tint), var(--color-surface-glass));
   }
 
   h3 {
@@ -122,7 +119,7 @@ const others = groups.slice(2);
 
   li {
     display: grid;
-    gap: 0.15rem;
+    gap: 0.2rem;
     padding-bottom: var(--space-3);
     border-bottom: 1px solid var(--color-border);
   }
@@ -132,20 +129,29 @@ const others = groups.slice(2);
     border-bottom: 0;
   }
 
-  .edu__group + .edu__group {
-    margin-top: var(--space-6);
-  }
-
   .edu__title {
-    font-weight: 500;
+    font-weight: 600;
   }
 
-  .edu__col--concluida .edu__title {
+  .edu__col--academic .edu__title {
     font-size: var(--text-lg);
   }
 
-  .edu__desc {
+  .edu__inst {
     color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .edu__status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-top: var(--space-1);
+  }
+
+  .edu__detail {
+    color: var(--color-text-soft);
     font-size: var(--text-sm);
   }
 </style>

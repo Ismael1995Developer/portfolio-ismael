@@ -15,17 +15,20 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "preview": "astro preview",
+    "preview": "node scripts/serve.ts",
     "check": "astro check",
     "lint": "eslint .",
     "test": "node --test \"tests/**/*.test.ts\"",
     "test:e2e": "playwright test",
     "placeholders": "node scripts/placeholders.ts",
     "screenshots": "node scripts/screenshots.ts",
-    "og": "node scripts/og-image.ts"
+    "og": "node scripts/og-image.ts",
+    "serve": "node scripts/serve.ts",
+    "resume": "node scripts/resume-pdf.ts"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.8",
+    "@astrojs/vercel": "^12.0.2",
     "@fontsource-variable/geist": "^5.3.1",
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@lucide/astro": "^1.92.0",

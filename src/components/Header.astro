@@ -3,6 +3,7 @@ import Menu from '@lucide/astro/icons/menu';
 import X from '@lucide/astro/icons/x';
 import FileDown from '@lucide/astro/icons/file-down';
 import { navigation, sectionPath } from '../data/navigation.ts';
+import ThemeToggle from './ThemeToggle.astro';
 import { contact } from '../data/contact.ts';
 import { profile } from '../data/profile.ts';
 import { useTranslations } from '../i18n/ui.ts';
@@ -14,8 +15,15 @@ const t = useTranslations();
   <div class="container site-header__inner">
     <a class="brand" href="/">
       <span class="brand__mark mono" aria-hidden="true">{profile.initials}</span>
-      <span class="brand__name">{profile.name}</span>
+      <span class="brand__text">
+        <span class="brand__name">{profile.name}</span>
+        <span class="brand__sub mono" aria-hidden="true">{profile.brand}</span>
+      </span>
     </a>
+
+    <div class="site-header__tools">
+      <ThemeToggle />
+    </div>
 
     <button
       class="menu-toggle"
@@ -45,10 +53,11 @@ const t = useTranslations();
       </ul>
       <div class="site-nav__actions">
         {
-          contact.resume && (
-            <a class="resume-link" href={contact.resume} download>
+          contact.resume.enabled && (
+            <a class="resume-link" href={contact.resume.path} download>
               <FileDown aria-hidden="true" />
               {t('cta.resume')}
+              <span class="visually-hidden"> (PDF)</span>
             </a>
           )
         }
@@ -72,7 +81,7 @@ const t = useTranslations();
 
   .site-header[data-scrolled='true'],
   .site-header:has(.site-nav[data-open='true']) {
-    background: rgb(11 17 32 / 0.82);
+    background: var(--color-header);
     border-bottom-color: var(--color-border);
     backdrop-filter: saturate(160%) blur(12px);
     -webkit-backdrop-filter: saturate(160%) blur(12px);
@@ -82,8 +91,13 @@ const t = useTranslations();
     height: 100%;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
+    gap: var(--space-3);
+  }
+
+  .site-header__tools {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
   }
 
   .brand {
@@ -102,12 +116,30 @@ const t = useTranslations();
     width: 38px;
     height: 38px;
     border-radius: 10px;
-    border: 1px solid rgb(59 130 246 / 0.55);
+    border: 1px solid var(--color-primary-border);
     background: linear-gradient(145deg, var(--color-surface-2), var(--color-surface));
     font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.04em;
     color: var(--color-text);
+    transition: border-color var(--dur-micro) var(--ease), box-shadow var(--dur-micro) var(--ease);
+  }
+
+  .brand:hover .brand__mark {
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 4px var(--color-accent-tint);
+  }
+
+  .brand__text {
+    display: grid;
+    line-height: 1.2;
+  }
+
+  .brand__sub {
+    font-size: 0.68rem;
+    font-weight: 500;
+    color: var(--color-text-muted);
+    letter-spacing: 0.02em;
   }
 
   .site-nav__list {
@@ -132,15 +164,15 @@ const t = useTranslations();
   .nav-cta {
     display: inline-flex;
     align-items: center;
-    min-height: 40px;
-    padding: 0.45rem 1rem;
-    border-radius: 999px;
+    min-height: var(--touch);
+    padding: 0.45rem 1.1rem;
+    border-radius: var(--radius-pill);
     background: var(--color-primary-strong);
-    color: #fff;
+    color: var(--color-on-primary);
     font-size: var(--text-sm);
     font-weight: 600;
     text-decoration: none;
-    transition: background-color var(--duration) var(--ease);
+    transition: background-color var(--dur-micro) var(--ease);
   }
 
   .nav-cta:hover {
@@ -151,10 +183,17 @@ const t = useTranslations();
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    color: var(--color-text-muted);
+    min-height: var(--touch);
+    padding: 0.45rem 1rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-pill);
+    color: var(--color-text);
     font-size: var(--text-sm);
-    font-weight: 500;
+    font-weight: 600;
     text-decoration: none;
+    transition:
+      border-color var(--dur-micro) var(--ease),
+      background-color var(--dur-micro) var(--ease);
   }
 
   .resume-link :global(svg) {
@@ -163,7 +202,8 @@ const t = useTranslations();
   }
 
   .resume-link:hover {
-    color: var(--color-text);
+    border-color: var(--color-primary-border);
+    background: var(--color-primary-tint);
   }
 
   .menu-toggle {
@@ -172,26 +212,48 @@ const t = useTranslations();
 
   /* ---------- desktop ---------- */
   @media (min-width: 1100px) {
+    .site-header__tools {
+      order: 3;
+      margin-left: 0;
+    }
+
     .site-nav {
       display: flex;
       align-items: center;
-      gap: var(--space-6);
+      gap: var(--space-5);
+      margin-left: auto;
     }
 
     .site-nav__list {
       display: flex;
-      gap: 1.6rem;
+      gap: 1.35rem;
     }
 
-    .site-nav__link[aria-current]::after {
+    .site-nav__link {
+      padding-block: 0.6rem;
+    }
+
+    /* No desktop o cabeçalho tem uma única ação (Currículo); “Contato” já está no menu. */
+    .nav-cta {
+      display: none;
+    }
+
+    .site-nav__link::after {
       content: '';
       position: absolute;
       left: 0;
       right: 0;
-      bottom: -6px;
+      bottom: 2px;
       height: 2px;
       border-radius: 2px;
       background: linear-gradient(90deg, var(--color-primary), var(--color-accent));
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform var(--dur-comp) var(--ease);
+    }
+
+    .site-nav__link[aria-current]::after {
+      transform: scaleX(1);
     }
 
     .site-nav__actions {
@@ -201,9 +263,21 @@ const t = useTranslations();
     }
   }
 
+  /* Desktop médio: só as iniciais, para caber o menu completo. */
+  @media (min-width: 1100px) and (max-width: 1279.98px) {
+    .brand__text {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+  }
+
   /* Em telas estreitas o nome fica só para leitores de tela. */
   @media (max-width: 419.98px) {
-    .brand__name {
+    .brand__text {
       position: absolute;
       width: 1px;
       height: 1px;
@@ -218,11 +292,11 @@ const t = useTranslations();
     :global(.js) .menu-toggle {
       display: grid;
       place-items: center;
-      width: 44px;
-      height: 44px;
+      width: var(--touch);
+      height: var(--touch);
       border: 1px solid var(--color-border-strong);
       border-radius: 12px;
-      background: rgb(22 32 50 / 0.7);
+      background: var(--color-surface-glass);
       cursor: pointer;
     }
 
@@ -247,8 +321,10 @@ const t = useTranslations();
       top: var(--header-h);
       inset-inline: 0;
       padding: var(--space-4) var(--gutter) var(--space-5);
-      background: rgb(11 17 32 / 0.97);
+      background: var(--color-overlay);
       border-bottom: 1px solid var(--color-border);
+      max-height: calc(100dvh - var(--header-h));
+      overflow-y: auto;
     }
 
     :global(.js) .site-nav:not([data-open='true']) {
@@ -267,7 +343,8 @@ const t = useTranslations();
     }
 
     .site-nav__link[aria-current] {
-      color: var(--color-accent);
+      color: var(--color-primary-text);
+      font-weight: 600;
     }
 
     .site-nav__actions {
@@ -286,7 +363,7 @@ const t = useTranslations();
 
   @media (prefers-reduced-motion: no-preference) {
     .site-nav[data-open='true'] {
-      animation: menu-in 220ms var(--ease);
+      animation: menu-in var(--dur-comp) var(--ease);
     }
   }
 

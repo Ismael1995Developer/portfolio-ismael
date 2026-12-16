@@ -1,11 +1,11 @@
 import type { NavItem } from './types.ts';
 
-/** Itens do menu. O `id` é o id da seção na página inicial. */
+/** Itens do menu, na ordem das seções da página inicial. O `id` é o id da seção. */
 export const navigation: NavItem[] = [
   { id: 'inicio', label: 'Início' },
   { id: 'sobre', label: 'Sobre mim' },
-  { id: 'competencias', label: 'Competências' },
   { id: 'projetos', label: 'Projetos' },
+  { id: 'competencias', label: 'Competências' },
   { id: 'experiencia', label: 'Experiência' },
   { id: 'formacao', label: 'Formação' },
   { id: 'contato', label: 'Contato' },

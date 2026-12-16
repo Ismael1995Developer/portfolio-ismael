@@ -1,0 +1,270 @@
+---
+/**
+ * Currículo em formato de impressão (A4). Fonte do PDF público: `npm run resume` imprime esta página em
+ * public/documents/curriculo-jose-ismael-correia.pdf. Fica fora do sitemap e com noindex (o PDF é o documento oficial).
+ * Sem CPF, endereço residencial ou documentos pessoais: só cidade, e-mail, WhatsApp e perfis profissionais.
+ */
+import Base from '../layouts/Base.astro';
+import { profile } from '../data/profile.ts';
+import { contact, formatPhone } from '../data/contact.ts';
+import { experience, entrepreneurship } from '../data/experience.ts';
+import { education, courses, languages } from '../data/education.ts';
+import { skillGroups } from '../data/skills.ts';
+import { projects } from '../data/projects.ts';
+import { resume } from '../data/resume.ts';
+import { portfolioUrl } from '../config/site.ts';
+
+const strip = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+const groups = resume.skillGroups
+  .map((id) => skillGroups.find((g) => g.id === id))
+  .filter((g) => !!g)
+  .map((g) => ({ title: g.title, skills: g.skills.filter((s) => s.level === 'pratica').map((s) => s.name) }));
+const selected = resume.projects.map((slug) => projects.find((p) => p.slug === slug)).filter((p) => !!p);
+---
+
+<Base title={`Currículo — ${profile.name}`} description={`Currículo de ${profile.name}, ${resume.title}.`} path="/curriculo" noindex bare>
+  <div class="cv">
+    <header class="cv__head">
+      <h1>{profile.name}</h1>
+      <p class="cv__title">{resume.title}</p>
+      <p class="cv__contacts">
+        <span>{profile.location.city} — {profile.location.stateCode}</span>
+        {contact.whatsapp.enabled && <span>{formatPhone()}</span>}
+        {contact.email.enabled && <span>{contact.email.address}</span>}
+      </p>
+      <p class="cv__contacts">
+        {contact.linkedin.enabled && <span>{strip(contact.linkedin.url)}</span>}
+        {contact.github.enabled && <span>{strip(contact.github.url)}</span>}
+        <span>Portfólio: {strip(portfolioUrl)}</span>
+      </p>
+    </header>
+
+    <section>
+      <h2>Resumo profissional</h2>
+      <p>{resume.summary}</p>
+    </section>
+
+    <section>
+      <h2>Competências técnicas</h2>
+      <dl class="cv__skills">
+        {
+          groups.map((g) => (
+            <div>
+              <dt>{g.title}:</dt>
+              <dd>{g.skills.join(', ')}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </section>
+
+    <section>
+      <h2>Experiência profissional</h2>
+      {
+        experience.map((job) => (
+          <article class="cv__job">
+            <h3>
+              {job.role} | {job.company} <span class="cv__period">{job.period.label}</span>
+            </h3>
+            <ul>
+              {job.activities.map((a) => (
+                <li>{a}</li>
+              ))}
+            </ul>
+          </article>
+        ))
+      }
+      <article class="cv__job">
+        <h3>
+          Atuação independente | {entrepreneurship.company} <span class="cv__period">{strip(entrepreneurship.url)}</span>
+        </h3>
+        <p>{entrepreneurship.description}</p>
+      </article>
+    </section>
+
+    <section>
+      <h2>Projetos em destaque</h2>
+      {
+        selected.map((p) => (
+          <article class="cv__job">
+            <h3>
+              {p.name}
+              {p.links.demo && <span class="cv__period">{strip(p.links.demo.url)}</span>}
+            </h3>
+            <p>{p.summary}</p>
+            <p class="cv__tech">Tecnologias: {p.tech.join(', ')}.</p>
+          </article>
+        ))
+      }
+    </section>
+
+    <section>
+      <h2>Formação acadêmica</h2>
+      <ul class="cv__plain">
+        {
+          education.map((e) => (
+            <li>
+              <strong>{e.title}</strong> — {e.institution}
+              {e.detail && ` — ${e.detail.toLowerCase()}`}
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section>
+      <h2>Cursos complementares</h2>
+      <ul class="cv__plain">
+        {
+          courses.map((c) => (
+            <li>
+              {c.title}
+              {c.detail && ` — ${c.detail}`}
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section>
+      <h2>Idiomas</h2>
+      <ul class="cv__plain">
+        {
+          languages.map((l) => (
+            <li>
+              <strong>{l.name}</strong> — {l.level.toLowerCase()}
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+  </div>
+</Base>
+
+<style>
+  /* Página de impressão: cores fixas claras, independentes do tema do site. */
+  :global(body.is-bare) {
+    background: #fff;
+    color: #111827;
+  }
+
+  .cv {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 40px 48px;
+    color: #111827;
+    font-size: 10.5pt;
+    line-height: 1.45;
+  }
+
+  .cv__head {
+    text-align: center;
+    padding-bottom: 12px;
+    border-bottom: 2px solid #1d4ed8;
+  }
+
+  h1 {
+    font-size: 22pt;
+    letter-spacing: -0.02em;
+    color: #0b1220;
+  }
+
+  .cv__title {
+    margin-top: 2px;
+    font-size: 12pt;
+    font-weight: 600;
+    color: #1d4ed8;
+  }
+
+  .cv__contacts span + span::before {
+    content: '·';
+    margin-right: 10px;
+    color: #9ca3af;
+  }
+
+  .cv__contacts {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 10px;
+    margin-top: 4px;
+    font-size: 9.5pt;
+    color: #374151;
+  }
+
+  section {
+    margin-top: 14px;
+  }
+
+  h2 {
+    margin-bottom: 6px;
+    padding-bottom: 2px;
+    border-bottom: 1px solid #d1d5db;
+    font-size: 11.5pt;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #1d4ed8;
+  }
+
+  h3 {
+    font-size: 10.5pt;
+    color: #0b1220;
+  }
+
+  .cv__period {
+    float: right;
+    font-weight: 500;
+    color: #4b5563;
+  }
+
+  .cv__job {
+    margin-top: 8px;
+    break-inside: avoid;
+  }
+
+  .cv__job ul {
+    margin-top: 2px;
+    padding-left: 16px;
+    list-style: disc;
+  }
+
+  .cv__job li + li {
+    margin-top: 1px;
+  }
+
+  .cv__tech {
+    color: #4b5563;
+    font-size: 9.5pt;
+  }
+
+  .cv__skills div {
+    display: flex;
+    gap: 6px;
+  }
+
+  .cv__skills dt {
+    flex-shrink: 0;
+    font-weight: 600;
+  }
+
+  .cv__skills dd {
+    margin: 0;
+  }
+
+  .cv__plain {
+    padding-left: 16px;
+    list-style: disc;
+  }
+
+  @page {
+    size: A4;
+    margin: 14mm 12mm;
+  }
+
+  @media print {
+    .cv {
+      max-width: none;
+      padding: 0;
+    }
+  }
+</style>

@@ -22,12 +22,21 @@ export const siteUrl: string | null = normalizeUrl(
     configuredDomain,
 );
 
+/**
+ * Indexável só em produção: prévias da Vercel (VERCEL_ENV=preview) e builds locais sem URL saem como noindex,
+ * mesmo quando a Vercel informa o domínio de produção.
+ */
+export const isIndexable: boolean = !!siteUrl && (!process.env.VERCEL_ENV || process.env.VERCEL_ENV === 'production');
+
+/** Endereço do portfólio impresso no currículo em PDF (domínio definitivo quando houver; senão, o da Vercel). */
+export const portfolioUrl: string = siteUrl ?? 'https://portfolio-ismael-blush.vercel.app';
+
 export const seo = {
-  title: 'José Ismael Correia | Desenvolvedor Full Stack e Analista de Sistemas',
+  title: 'José Ismael Correia | Desenvolvedor Full Stack & Analista de Sistemas',
   description:
-    'Conheça José Ismael Correia, desenvolvedor Full Stack e analista de sistemas em Caxias do Sul, com experiência em desenvolvimento de software, automação, inteligência artificial e integração de sistemas.',
+    'José Ismael Correia, desenvolvedor Full Stack e analista de sistemas em Caxias do Sul (RS): produtos SaaS, integração de sistemas corporativos, automação e inteligência artificial.',
   ogImage: '/og-image.png',
-  ogImageAlt: 'José Ismael Correia — Desenvolvedor Full Stack e Analista de Sistemas',
+  ogImageAlt: 'José Ismael Correia — Desenvolvedor Full Stack & Analista de Sistemas',
 };
 
 function normalizeUrl(value: string | null | undefined): string | null {

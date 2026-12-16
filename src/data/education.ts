@@ -1,20 +1,19 @@
-import type { EducationItem } from './types.ts';
+import type { Course, EducationItem, Language } from './types.ts';
 
-/**
- * `concluida`: formação concluída.
- * `andamento`: curso formal em andamento.
- * `estudo`: estudo independente (não é curso formal).
- * `interesse`: área de interesse para aprofundamento (sem matrícula).
- */
+/** Formação acadêmica. Fonte: currículo; situação da FSG confirmada pelo dono em 15/12/2026. */
 export const education: EducationItem[] = [
-  { title: 'Graduação em Análise e Desenvolvimento de Sistemas', kind: 'concluida' },
-  { title: 'Técnico em Eletrotécnica', kind: 'concluida' },
-  { title: 'Engenharia de Software', kind: 'andamento' },
-  { title: 'Boas práticas de engenharia de software', kind: 'estudo' },
-  { title: 'Arquitetura de sistemas', kind: 'estudo' },
-  { title: 'Inteligência artificial', kind: 'estudo' },
-  { title: 'Infraestrutura e DevOps', kind: 'estudo' },
-  { title: 'Segurança da informação', kind: 'estudo' },
-  { title: 'Desenvolvimento de software', kind: 'estudo' },
-  { title: 'Engenharia Elétrica', kind: 'interesse', description: 'Interesse em aprofundamento acadêmico, unindo a base em eletrotécnica à tecnologia.' },
+  { title: 'Análise e Desenvolvimento de Sistemas', institution: 'UniFtec — Caxias do Sul', detail: 'Concluído em 2023', kind: 'concluida' },
+  { title: 'Técnico em Eletrotécnica', institution: 'UniFtec — Caxias do Sul', detail: 'Concluído em 2020', kind: 'concluida' },
+  { title: 'Engenharia de Software', institution: 'Faculdade da Serra Gaúcha (FSG) — Caxias do Sul', detail: 'Em andamento · 4º semestre', kind: 'andamento' },
+];
+
+export const courses: Course[] = [
+  { title: 'React do Zero à Maestria' },
+  { title: 'JavaScript do Básico ao Avançado', detail: 'Node.js e projetos' },
+  { title: 'Desenvolvimento Web', detail: 'HTML, CSS, JavaScript, jQuery, Bootstrap, PHP e MySQL' },
+];
+
+export const languages: Language[] = [
+  { name: 'Português', level: 'Nativo' },
+  { name: 'Inglês', level: 'Técnico: leitura de documentação e comunicação escrita' },
 ];

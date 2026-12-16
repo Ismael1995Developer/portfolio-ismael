@@ -5,38 +5,90 @@ import ArrowLeft from '@lucide/astro/icons/arrow-left';
 import ArrowRight from '@lucide/astro/icons/arrow-right';
 import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
 import CircleCheck from '@lucide/astro/icons/circle-check';
+import FlaskConical from '@lucide/astro/icons/flask-conical';
+import CalendarClock from '@lucide/astro/icons/calendar-clock';
 import Base from '../../layouts/Base.astro';
 import Tag from '../../components/ui/Tag.astro';
 import Button from '../../components/ui/Button.astro';
 import BrandIcon from '../../components/ui/BrandIcon.astro';
+import ArchitectureDiagram from '../../components/ArchitectureDiagram.astro';
 import { projects, statusLabels, categoryLabels } from '../../data/projects.ts';
 import type { Project } from '../../data/types.ts';
 import { profile } from '../../data/profile.ts';
+import { siteUrl } from '../../config/site.ts';
 import { useTranslations } from '../../i18n/ui.ts';
 
 export const getStaticPaths = (() =>
   projects.map((project, i) => ({
     params: { slug: project.slug },
-    props: { project, next: projects[(i + 1) % projects.length] },
+    props: {
+      project,
+      prev: projects[(i - 1 + projects.length) % projects.length],
+      next: projects[(i + 1) % projects.length],
+    },
   }))) satisfies GetStaticPaths;
 
 interface Props {
   project: Project;
+  prev: Project;
   next: Project;
 }
 
-const { project, next } = Astro.props;
+const { project, prev, next } = Astro.props;
 const t = useTranslations();
-const title = `${project.name} — estudo de caso | ${profile.name}`;
+const path = `/projetos/${project.slug}`;
+const title = `${project.name}: estudo de caso | ${profile.name}`;
+const description = `${project.summary} Estudo de caso de ${profile.name}.`;
+
+const featureGroups = [
+  { key: 'implemented', label: t('case.feature.implemented'), items: project.features.implemented, icon: CircleCheck },
+  { key: 'experimental', label: t('case.feature.experimental'), items: project.features.experimental ?? [], icon: FlaskConical },
+  { key: 'planned', label: t('case.feature.planned'), items: project.features.planned ?? [], icon: CalendarClock },
+].filter((g) => g.items.length > 0);
+
+const desktopShots = project.screenshots.filter((s) => s.device !== 'mobile');
+const mobileShots = project.screenshots.filter((s) => s.device === 'mobile');
+
+const jsonLd = siteUrl
+  ? {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'CreativeWork',
+          '@id': `${siteUrl}${path}#projeto`,
+          name: project.name,
+          headline: `${project.name}: ${project.tagline}`,
+          description: project.summary,
+          url: `${siteUrl}${path}`,
+          inLanguage: 'pt-BR',
+          keywords: project.tech.join(', '),
+          creator: { '@type': 'Person', '@id': `${siteUrl}/#person`, name: profile.name },
+          ...(project.links.demo || project.links.repo
+            ? { sameAs: [project.links.demo?.url, project.links.repo?.url].filter(Boolean) }
+            : {}),
+        },
+        {
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Início', item: `${siteUrl}/` },
+            { '@type': 'ListItem', position: 2, name: 'Projetos', item: `${siteUrl}/projetos` },
+            { '@type': 'ListItem', position: 3, name: project.name, item: `${siteUrl}${path}` },
+          ],
+        },
+      ],
+    }
+  : undefined;
 ---
 
-<Base title={title} description={project.summary} path={`/projetos/${project.slug}`} type="article">
+<Base title={title} description={description} path={path} type="article" jsonLd={jsonLd}>
   <article class="case">
     <header class="case__hero">
       <div class="container">
-        <a class="back" href="/projetos"><ArrowLeft aria-hidden="true" />{t('case.back')}</a>
+        <nav aria-label="Navegação estrutural" class="crumbs">
+          <a class="back" href="/projetos"><ArrowLeft aria-hidden="true" />{t('case.back')}</a>
+        </nav>
         <p class="case__meta mono">
-          <span>{statusLabels[project.status]}</span>
+          <span class:list={['status', `status--${project.status}`]}>{statusLabels[project.status]}</span>
           <span aria-hidden="true">·</span>
           <span>{project.categories.map((c) => categoryLabels[c]).join(' · ')}</span>
         </p>
@@ -66,11 +118,22 @@ const title = `${project.name} — estudo de caso | ${profile.name}`;
 
     <div class="container case__body">
       <div class="case__cover">
-        <Image src={project.cover} alt={project.coverAlt ?? ''} widths={[600, 900, 1200]} sizes="(min-width: 1200px) 1120px, 92vw" loading="eager" />
+        <Image
+          src={project.cover}
+          alt={project.coverAlt ?? ''}
+          widths={[600, 900, 1200]}
+          sizes="(min-width: 1200px) 1120px, 92vw"
+          loading="eager"
+          fetchpriority="high"
+        />
       </div>
 
       <div class="case__grid">
         <div class="case__main">
+          <section aria-labelledby="contexto">
+            <h2 id="contexto">{t('case.context')}</h2>
+            <p>{project.context}</p>
+          </section>
           <section aria-labelledby="problema">
             <h2 id="problema">{t('case.problem')}</h2>
             <p>{project.problem}</p>
@@ -79,19 +142,50 @@ const title = `${project.name} — estudo de caso | ${profile.name}`;
             <h2 id="solucao">{t('case.solution')}</h2>
             <p>{project.solution}</p>
           </section>
-          <section aria-labelledby="destaques">
-            <h2 id="destaques">{t('case.highlights')}</h2>
-            <ul class="checks">
+
+          {
+            project.architecture && (
+              <section aria-labelledby="arquitetura">
+                <h2 id="arquitetura">{t('case.architecture')}</h2>
+                <ArchitectureDiagram id={project.architecture} />
+              </section>
+            )
+          }
+
+          <section aria-labelledby="funcionalidades">
+            <h2 id="funcionalidades">{t('case.features')}</h2>
+            <div class="features">
               {
-                project.highlights.map((h) => (
-                  <li>
-                    <CircleCheck aria-hidden="true" />
-                    {h}
-                  </li>
+                featureGroups.map(({ key, label, items, icon: Icon }) => (
+                  <div class:list={['features__group', `features__group--${key}`]}>
+                    <h3>
+                      <Icon aria-hidden="true" />
+                      {label}
+                    </h3>
+                    <ul>
+                      {items.map((item) => (
+                        <li>{item}</li>
+                      ))}
+                    </ul>
+                  </div>
                 ))
               }
-            </ul>
+            </div>
           </section>
+
+          {
+            project.challenges.length > 0 && (
+              <section aria-labelledby="desafios">
+                <h2 id="desafios">{t('case.challenges')}</h2>
+                <ul class="challenges">
+                  {project.challenges.map((c) => (
+                    <li>{c}</li>
+                  ))}
+                </ul>
+              </section>
+            )
+          }
+
           {
             project.results.length > 0 && (
               <section aria-labelledby="resultados" class="results">
@@ -104,31 +198,26 @@ const title = `${project.name} — estudo de caso | ${profile.name}`;
               </section>
             )
           }
+
           {
             project.screenshots.length > 0 && (
               <section aria-labelledby="capturas">
                 <h2 id="capturas">{t('case.screenshots')}</h2>
-                <div class="shots">
-                  {project.screenshots.map((s) => (
-                    <figure>
-                      <Image src={s.src} alt={s.alt} widths={[600, 900, 1200]} sizes="(min-width: 1000px) 700px, 92vw" />
-                      {(s.caption || s.url) && (
-                        <figcaption>
-                          {s.caption}
-                          {s.url && (
-                            <>
-                              {' '}
-                              <a href={s.url} target="_blank" rel="noopener noreferrer">
-                                Visitar o site
-                                <span class="visually-hidden"> {t('external')}</span>
-                              </a>
-                            </>
-                          )}
-                        </figcaption>
-                      )}
+                <div class:list={['shots', { 'shots--pair': mobileShots.length > 0 }]}>
+                  {desktopShots.map((s) => (
+                    <figure class="shot shot--desktop">
+                      <Image src={s.src} alt={s.alt} widths={[600, 900, 1200]} sizes="(min-width: 1000px) 560px, 92vw" />
+                      <figcaption>Computador</figcaption>
+                    </figure>
+                  ))}
+                  {mobileShots.map((s) => (
+                    <figure class="shot shot--mobile">
+                      <Image src={s.src} alt={s.alt} widths={[240, 390, 780]} sizes="(min-width: 1000px) 200px, 50vw" />
+                      <figcaption>Celular</figcaption>
                     </figure>
                   ))}
                 </div>
+                <p class="shots__note">Capturas reais da página publicada.</p>
               </section>
             )
           }
@@ -156,11 +245,41 @@ const title = `${project.name} — estudo de caso | ${profile.name}`;
             <p>{statusLabels[project.status]}</p>
             {project.note && <p class="note">{project.note}</p>}
           </div>
+          {
+            (project.links.demo || project.links.repo) && (
+              <div class="panel">
+                <h2>{t('case.links')}</h2>
+                <ul class="links">
+                  {project.links.demo && (
+                    <li>
+                      <a href={project.links.demo.url} target="_blank" rel="noopener noreferrer">
+                        {project.links.demo.label}
+                        <span class="visually-hidden">{t('external')}</span>
+                      </a>
+                    </li>
+                  )}
+                  {project.links.repo && (
+                    <li>
+                      <a href={project.links.repo.url} target="_blank" rel="noopener noreferrer">
+                        Código no GitHub
+                        <span class="visually-hidden">{t('external')}</span>
+                      </a>
+                    </li>
+                  )}
+                </ul>
+              </div>
+            )
+          }
         </aside>
       </div>
 
-      <nav class="next" aria-label={t('case.next')}>
-        <a href={`/projetos/${next.slug}`}>
+      <nav class="pager" aria-label="Outros estudos de caso">
+        <a class="pager__link pager__link--prev" href={`/projetos/${prev.slug}`} rel="prev">
+          <ArrowLeft aria-hidden="true" />
+          <span class="mono">{t('case.prev')}</span>
+          <strong>{prev.name}</strong>
+        </a>
+        <a class="pager__link pager__link--next" href={`/projetos/${next.slug}`} rel="next">
           <span class="mono">{t('case.next')}</span>
           <strong>{next.name}</strong>
           <ArrowRight aria-hidden="true" />
@@ -180,7 +299,8 @@ const title = `${project.name} — estudo de caso | ${profile.name}`;
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    color: var(--color-text-muted);
+    min-height: var(--touch);
+    color: var(--color-text-soft);
     font-size: var(--text-sm);
     text-decoration: none;
   }
@@ -192,28 +312,62 @@ const title = `${project.name} — estudo de caso | ${profile.name}`;
   .back :global(svg) {
     width: 16px;
     height: 16px;
+    transition: transform var(--dur-micro) var(--ease);
+  }
+
+  .back:hover :global(svg) {
+    transform: translateX(-2px);
   }
 
   .case__meta {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 0.5rem;
-    margin-top: var(--space-6);
+    margin-top: var(--space-5);
     color: var(--color-accent);
     font-size: var(--text-xs);
     text-transform: uppercase;
     letter-spacing: 0.06em;
   }
 
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--color-text);
+  }
+
+  .status::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--color-primary);
+  }
+
+  .status--producao::before {
+    background: var(--color-success);
+  }
+
+  .status--continuo::before {
+    background: var(--color-accent);
+  }
+
+  .status--desenvolvimento::before {
+    background: var(--color-warning);
+  }
+
   h1 {
     margin-top: var(--space-3);
     font-size: var(--text-3xl);
     letter-spacing: -0.035em;
+    view-transition-name: case-title;
   }
 
   .case__tagline {
     margin-top: var(--space-3);
-    color: #93c5fd;
+    color: var(--color-primary-text);
     font-size: var(--text-xl);
     font-weight: 500;
   }
@@ -221,7 +375,7 @@ const title = `${project.name} — estudo de caso | ${profile.name}`;
   .case__summary {
     margin-top: var(--space-4);
     max-width: 65ch;
-    color: var(--color-text-muted);
+    color: var(--color-text-soft);
     font-size: var(--text-lg);
   }
 
@@ -236,6 +390,7 @@ const title = `${project.name} — estudo de caso | ${profile.name}`;
     border: 1px solid var(--color-border-strong);
     border-radius: var(--radius-lg);
     overflow: hidden;
+    background: var(--color-surface-2);
   }
 
   .case__cover :global(img) {
@@ -253,7 +408,7 @@ const title = `${project.name} — estudo de caso | ${profile.name}`;
 
   @media (min-width: 960px) {
     .case__grid {
-      grid-template-columns: 1fr 320px;
+      grid-template-columns: minmax(0, 1fr) 300px;
       align-items: start;
     }
 
@@ -266,6 +421,7 @@ const title = `${project.name} — estudo de caso | ${profile.name}`;
   .case__main {
     display: grid;
     gap: var(--space-7);
+    min-width: 0;
   }
 
   .case__main h2 {
@@ -273,30 +429,90 @@ const title = `${project.name} — estudo de caso | ${profile.name}`;
     margin-bottom: var(--space-3);
   }
 
-  .case__main p {
-    color: #cbd5e1;
+  .case__main > section > p {
+    color: var(--color-text-soft);
     font-size: var(--text-lg);
     max-width: 68ch;
   }
 
-  .checks {
+  .features {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .features__group {
+    padding: var(--space-5);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-surface-glass);
+  }
+
+  .features__group--experimental {
+    border-style: dashed;
+    border-color: var(--color-warning);
+  }
+
+  .features__group--planned {
+    border-style: dotted;
+    border-color: var(--color-border-strong);
+  }
+
+  .features__group h3 {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-text);
+  }
+
+  .features__group h3 :global(svg) {
+    width: 18px;
+    height: 18px;
+    color: var(--color-success);
+  }
+
+  .features__group--experimental h3 :global(svg) {
+    color: var(--color-warning);
+  }
+
+  .features__group--planned h3 :global(svg) {
+    color: var(--color-text-muted);
+  }
+
+  .features ul,
+  .challenges {
     list-style: none;
     display: grid;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+    color: var(--color-text-soft);
+  }
+
+  .features li,
+  .challenges li {
+    position: relative;
+    padding-left: 1.2rem;
+  }
+
+  .features li::before,
+  .challenges li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.7em;
+    width: 6px;
+    height: 6px;
+    border-radius: 2px;
+    background: var(--color-primary);
+  }
+
+  .challenges {
+    margin-top: 0;
     gap: var(--space-3);
-  }
-
-  .checks li {
-    display: flex;
-    gap: 0.7rem;
-    color: #cbd5e1;
-  }
-
-  .checks :global(svg) {
-    flex-shrink: 0;
-    width: 20px;
-    height: 20px;
-    margin-top: 0.2rem;
-    color: var(--color-accent);
   }
 
   .results ul {
@@ -313,35 +529,58 @@ const title = `${project.name} — estudo de caso | ${profile.name}`;
 
   .results li {
     padding: var(--space-5);
-    border: 1px solid rgb(34 211 238 / 0.3);
+    border: 1px solid var(--color-accent-border);
     border-radius: var(--radius);
-    background: rgb(34 211 238 / 0.06);
+    background: var(--color-accent-tint);
     font-weight: 500;
   }
 
   .shots {
     display: grid;
-    gap: var(--space-6);
+    gap: var(--space-5);
+    align-items: end;
   }
 
-  .shots figure {
+  @media (min-width: 640px) {
+    .shots--pair {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+    }
+  }
+
+  .shot {
     margin: 0;
   }
 
-  .shots :global(img) {
+  .shot :global(img) {
+    width: 100%;
     border-radius: var(--radius);
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--color-border-strong);
+    box-shadow: var(--elev-2);
+  }
+
+  /* Largura explícita: com justify-self o item encolheria ao conteúdo e a imagem ainda não carregada sumiria. */
+  .shot--mobile {
+    width: min(100%, 240px);
+    justify-self: center;
+  }
+
+  .shot--mobile :global(img) {
+    border-radius: 22px;
+    border-width: 6px;
+    border-color: var(--color-surface-2);
   }
 
   figcaption {
     margin-top: var(--space-2);
     color: var(--color-text-muted);
     font-size: var(--text-sm);
+    text-align: center;
   }
 
-  figcaption a {
-    color: #93c5fd;
-    font-weight: 600;
+  .shots__note {
+    margin-top: var(--space-3);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
   }
 
   .case__aside {
@@ -353,7 +592,7 @@ const title = `${project.name} — estudo de caso | ${profile.name}`;
     padding: var(--space-5);
     border: 1px solid var(--color-border);
     border-radius: var(--radius);
-    background: rgb(22 32 50 / 0.6);
+    background: var(--color-surface-glass);
   }
 
   .panel h2 {
@@ -367,7 +606,7 @@ const title = `${project.name} — estudo de caso | ${profile.name}`;
   }
 
   .panel p {
-    color: #cbd5e1;
+    color: var(--color-text-soft);
   }
 
   .note {
@@ -376,18 +615,40 @@ const title = `${project.name} — estudo de caso | ${profile.name}`;
     font-size: var(--text-sm);
   }
 
-  .tags {
+  .tags,
+  .links {
     list-style: none;
     display: flex;
     flex-wrap: wrap;
     gap: 0.4rem;
   }
 
-  .next {
+  .links {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch);
+    color: var(--color-primary-text);
+    font-weight: 600;
+  }
+
+  .pager {
+    display: grid;
+    gap: var(--space-3);
     margin-block: var(--space-8) var(--section-y);
   }
 
-  .next a {
+  @media (min-width: 720px) {
+    .pager {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .pager__link {
     display: grid;
     grid-template-columns: 1fr auto;
     align-items: center;
@@ -396,14 +657,17 @@ const title = `${project.name} — estudo de caso | ${profile.name}`;
     border: 1px solid var(--color-border-strong);
     border-radius: var(--radius-lg);
     text-decoration: none;
-    transition: border-color var(--duration) var(--ease);
+    transition:
+      border-color var(--dur-comp) var(--ease),
+      background-color var(--dur-comp) var(--ease);
   }
 
-  .next a:hover {
-    border-color: rgb(59 130 246 / 0.6);
+  .pager__link:hover {
+    border-color: var(--color-primary-border);
+    background: var(--color-primary-tint);
   }
 
-  .next span {
+  .pager__link span {
     grid-column: 1;
     color: var(--color-text-muted);
     font-size: var(--text-xs);
@@ -411,14 +675,40 @@ const title = `${project.name} — estudo de caso | ${profile.name}`;
     letter-spacing: 0.06em;
   }
 
-  .next strong {
+  .pager__link strong {
     grid-column: 1;
-    font-size: var(--text-xl);
+    font-size: var(--text-lg);
   }
 
-  .next :global(svg) {
+  .pager__link :global(svg) {
     grid-column: 2;
     grid-row: 1 / span 2;
-    color: #93c5fd;
+    color: var(--color-primary-text);
+    transition: transform var(--dur-micro) var(--ease);
+  }
+
+  .pager__link--prev {
+    grid-template-columns: auto 1fr;
+  }
+
+  .pager__link--prev span,
+  .pager__link--prev strong {
+    grid-column: 2;
+  }
+
+  .pager__link--prev :global(svg) {
+    grid-column: 1;
+  }
+
+  .pager__link--next {
+    text-align: right;
+  }
+
+  .pager__link--next:hover :global(svg) {
+    transform: translateX(3px);
+  }
+
+  .pager__link--prev:hover :global(svg) {
+    transform: translateX(-3px);
   }
 </style>

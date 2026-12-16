@@ -1,0 +1,93 @@
+---
+/**
+ * Alterna tema claro/escuro. Começa pela preferência do sistema; a escolha fica salva em localStorage
+ * (aplicada antes da pintura pelo script do <head> do Base.astro, sem flash). Sem JS o botão não aparece.
+ */
+import Sun from '@lucide/astro/icons/sun';
+import Moon from '@lucide/astro/icons/moon';
+import { useTranslations } from '../i18n/ui.ts';
+
+const t = useTranslations();
+---
+
+<button type="button" class="theme-toggle" aria-pressed="true" data-theme-toggle>
+  <Moon class="theme-toggle__moon" aria-hidden="true" />
+  <Sun class="theme-toggle__sun" aria-hidden="true" />
+  <span class="visually-hidden">{t('theme.label')}</span>
+</button>
+
+<style>
+  .theme-toggle {
+    display: none;
+    place-items: center;
+    width: var(--touch);
+    height: var(--touch);
+    flex-shrink: 0;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 12px;
+    background: var(--color-surface-glass);
+    color: var(--color-text-soft);
+    cursor: pointer;
+    transition:
+      color var(--dur-micro) var(--ease),
+      border-color var(--dur-micro) var(--ease),
+      transform var(--dur-micro) var(--ease);
+  }
+
+  :global(.js) .theme-toggle {
+    display: grid;
+  }
+
+  .theme-toggle:hover {
+    color: var(--color-text);
+    border-color: var(--color-primary-border);
+  }
+
+  .theme-toggle:active {
+    transform: scale(0.96);
+  }
+
+  .theme-toggle :global(svg) {
+    grid-area: 1 / 1;
+    width: 20px;
+    height: 20px;
+    transition:
+      opacity var(--dur-comp) var(--ease),
+      transform var(--dur-comp) var(--ease);
+  }
+
+  /* Mostra o ícone do tema ATUAL; o rótulo (“Tema escuro”, aria-pressed) diz o estado. */
+  .theme-toggle[aria-pressed='true'] .theme-toggle__sun,
+  .theme-toggle[aria-pressed='false'] .theme-toggle__moon {
+    opacity: 0;
+    transform: rotate(-60deg) scale(0.6);
+  }
+</style>
+
+<script>
+  const buttons = document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]');
+  const root = document.documentElement;
+  const systemLight = matchMedia('(prefers-color-scheme: light)');
+  const current = () => (root.dataset.theme as 'light' | 'dark' | undefined) ?? (systemLight.matches ? 'light' : 'dark');
+
+  function sync() {
+    const dark = current() === 'dark';
+    buttons.forEach((b) => b.setAttribute('aria-pressed', String(dark)));
+  }
+
+  function apply(theme: 'light' | 'dark') {
+    root.dataset.theme = theme;
+    const color = theme === 'light' ? '#f5f7fb' : '#0b1120';
+    document.querySelectorAll('meta[data-theme-color]').forEach((m) => m.setAttribute('content', color));
+    try {
+      localStorage.setItem('theme', theme);
+    } catch {
+      /* modo privado: vale só nesta visita */
+    }
+    sync();
+  }
+
+  buttons.forEach((b) => b.addEventListener('click', () => apply(current() === 'dark' ? 'light' : 'dark')));
+  systemLight.addEventListener('change', sync);
+  sync();
+</script>

@@ -1,22 +1,67 @@
+/*
+ * Design system — tokens.
+ * Cores com light-dark(claro, escuro): o tema segue `color-scheme` do <html>.
+ * Sem escolha salva, vale a preferência do sistema; com escolha, `data-theme` fixa o esquema (ver Base.astro).
+ */
 :root {
-  /* Paleta */
-  --color-bg: #0b1120;
-  --color-bg-elevated: #0f172a;
-  --color-surface: #162032;
-  --color-surface-2: #1c2940;
-  --color-primary: #3b82f6;
-  --color-primary-strong: #2563eb; /* fundo de botão: contraste AA com texto branco */
-  --color-primary-stronger: #1d4ed8;
-  --color-accent: #22d3ee;
-  --color-text: #f1f5f9;
-  --color-text-muted: #94a3b8;
-  --color-border: rgb(148 163 184 / 0.14);
-  --color-border-strong: rgb(148 163 184 / 0.28);
-  --color-success: #34d399;
-  --color-warning: #fbbf24;
+  color-scheme: light dark;
+}
 
-  /* Tipografia */
-  --font-sans: 'Geist Variable', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+:root {
+  /* ---------- Cores: superfícies (azul profundo / grafite / neutros) ---------- */
+  --color-bg: light-dark(#f5f7fb, #0b1120);
+  --color-bg-elevated: light-dark(#ffffff, #0f172a);
+  --color-surface: light-dark(#ffffff, #162032);
+  --color-surface-2: light-dark(#eef2f8, #1c2940);
+  --color-surface-glass: light-dark(rgb(255 255 255 / 0.78), rgb(22 32 50 / 0.6));
+  --color-surface-sunken: light-dark(rgb(15 23 42 / 0.03), rgb(11 17 32 / 0.5));
+  --color-header: light-dark(rgb(245 247 251 / 0.86), rgb(11 17 32 / 0.82));
+  --color-overlay: light-dark(rgb(245 247 251 / 0.98), rgb(11 17 32 / 0.97));
+
+  /* ---------- Cores: texto ---------- */
+  --color-text: light-dark(#0b1220, #f1f5f9);
+  --color-text-soft: light-dark(#334155, #cbd5e1);
+  --color-text-muted: light-dark(#4b5563, #94a3b8);
+
+  /* ---------- Cores: marca (azul elétrico + ciano) ---------- */
+  --color-primary: light-dark(#2563eb, #3b82f6);
+  --color-primary-strong: light-dark(#1d4ed8, #2563eb); /* fundo de botão: AA com texto branco */
+  --color-primary-stronger: light-dark(#1e40af, #1d4ed8);
+  --color-primary-text: light-dark(#1d4ed8, #93c5fd); /* links e destaques em texto */
+  --color-primary-tint: light-dark(rgb(37 99 235 / 0.07), rgb(59 130 246 / 0.1));
+  --color-primary-border: light-dark(rgb(37 99 235 / 0.35), rgb(59 130 246 / 0.45));
+  --color-on-primary: #ffffff;
+  --color-accent: light-dark(#0e7490, #22d3ee);
+  --color-accent-text: light-dark(#155e75, #a5f3fc);
+  --color-accent-tint: light-dark(rgb(14 116 144 / 0.07), rgb(34 211 238 / 0.08));
+  --color-accent-border: light-dark(rgb(14 116 144 / 0.3), rgb(34 211 238 / 0.3));
+  --color-focus: light-dark(#1d4ed8, #22d3ee);
+
+  /* ---------- Cores: estado e bordas ---------- */
+  --color-success: light-dark(#047857, #34d399);
+  --color-warning: light-dark(#b45309, #fbbf24);
+  --color-danger: light-dark(#b91c1c, #fca5a5);
+  --color-border: light-dark(rgb(15 23 42 / 0.1), rgb(148 163 184 / 0.14));
+  --color-border-strong: light-dark(rgb(15 23 42 / 0.18), rgb(148 163 184 / 0.28));
+  --color-grid-line: light-dark(rgb(15 23 42 / 0.05), rgb(148 163 184 / 0.06));
+  --color-glow: light-dark(rgb(37 99 235 / 0.18), rgb(37 99 235 / 0.45));
+
+  /* Sintaxe do cartão de código */
+  --code-keyword: light-dark(#7c3aed, #c084fc);
+  --code-var: light-dark(#1d4ed8, #93c5fd);
+  --code-prop: light-dark(#0e7490, #22d3ee);
+  --code-string: light-dark(#047857, #86efac);
+
+  /* ---------- Tipografia (Geist + JetBrains Mono) ---------- */
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
   --text-xs: 0.78rem;
   --text-sm: 0.875rem;
@@ -26,29 +71,48 @@
   --text-2xl: clamp(1.6rem, 1.3rem + 1.4vw, 2.35rem);
   --text-3xl: clamp(2.2rem, 1.6rem + 3vw, 3.75rem);
 
-  /* Espaçamento */
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-5: 1.5rem;
-  --space-6: 2rem;
-  --space-7: 3rem;
-  --space-8: 4rem;
+  /* ---------- Espaçamento (escala de 4/8 px) ---------- */
+  --space-1: 0.25rem; /* 4 */
+  --space-2: 0.5rem; /* 8 */
+  --space-3: 0.75rem; /* 12 */
+  --space-4: 1rem; /* 16 */
+  --space-5: 1.5rem; /* 24 */
+  --space-6: 2rem; /* 32 */
+  --space-7: 3rem; /* 48 */
+  --space-8: 4rem; /* 64 */
+  --space-9: 6rem; /* 96 */
   --section-y: clamp(4.5rem, 3rem + 6vw, 8rem);
   --container: 1200px;
   --gutter: clamp(1.25rem, 0.75rem + 2.5vw, 2.5rem);
+  --touch: 44px; /* alvo mínimo de toque */
 
-  /* Forma e profundidade */
+  /* ---------- Forma ---------- */
   --radius-sm: 8px;
   --radius: 14px;
   --radius-lg: 20px;
-  --shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 12px 32px -16px rgb(0 0 0 / 0.6);
-  --shadow-hover: 0 1px 0 rgb(255 255 255 / 0.05) inset, 0 20px 40px -18px rgb(37 99 235 / 0.35);
+  --radius-pill: 999px;
 
-  /* Movimento */
+  /* ---------- Elevação ---------- */
+  --elev-1: 0 1px 0 light-dark(rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.03)) inset,
+    0 1px 2px light-dark(rgb(15 23 42 / 0.06), rgb(0 0 0 / 0.3));
+  --elev-2: 0 1px 0 light-dark(rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.03)) inset,
+    0 12px 32px -16px light-dark(rgb(15 23 42 / 0.18), rgb(0 0 0 / 0.6));
+  --elev-3: 0 1px 0 light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.05)) inset,
+    0 24px 48px -20px light-dark(rgb(37 99 235 / 0.22), rgb(37 99 235 / 0.35));
+  /* Aliases usados nos componentes */
+  --shadow: var(--elev-2);
+  --shadow-hover: var(--elev-3);
+
+  /* ---------- Movimento ---------- */
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --duration: 220ms;
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 160ms; /* microinterações: 120–220 ms */
+  --dur-comp: 280ms; /* componentes: 200–350 ms */
+  --dur-enter: 560ms; /* entrada de seções: 400–650 ms */
+  --duration: var(--dur-micro);
+  --shift: 16px; /* deslocamento de entrada: 12–24 px */
+  --stagger: 60ms;
+  --hover-scale: 1.02;
 
   --header-h: 68px;
 }
