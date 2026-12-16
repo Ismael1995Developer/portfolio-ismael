@@ -1,5 +1,6 @@
 ---
 import type { HTMLAttributes } from 'astro/types';
+import { langFromPath } from '../../i18n/langs.ts';
 import { useTranslations } from '../../i18n/ui.ts';
 
 interface Props extends Omit<HTMLAttributes<'a'>, 'href'> {
@@ -10,7 +11,7 @@ interface Props extends Omit<HTMLAttributes<'a'>, 'href'> {
 }
 
 const { href, variant = 'primary', size = 'md', external = false, class: className, ...rest } = Astro.props;
-const t = useTranslations();
+const t = useTranslations(langFromPath(Astro.url.pathname));
 ---
 
 <a

@@ -1,0 +1,137 @@
+---
+/**
+ * Indicadores profissionais logo após o topo. Os valores finais já vêm no HTML (funciona sem JS e para leitores
+ * de tela, que leem o texto completo escondido). Com JS e movimento permitido, o número visível conta até o valor
+ * uma única vez, quando a faixa entra na tela. O ano não conta: só aparece.
+ */
+import { getMetrics, formatMetric } from '../../data/metrics.ts';
+import { langFromPath } from '../../i18n/langs.ts';
+import { useTranslations } from '../../i18n/ui.ts';
+
+const lang = langFromPath(Astro.url.pathname);
+const t = useTranslations(lang);
+const metrics = getMetrics(lang);
+---
+
+<section class="metrics" aria-labelledby="metrics-title">
+  <div class="container">
+    <h2 id="metrics-title" class="visually-hidden">{t('metrics.title')}</h2>
+    <ul class="metrics__list" data-metrics data-lang={lang}>
+      {
+        metrics.map((m, i) => (
+          <li class="metric" data-reveal data-i={i}>
+            <span
+              class="metric__value"
+              aria-hidden="true"
+              data-count={m.year ? undefined : m.value}
+              data-prefix={m.prefix ?? ''}
+              data-suffix={m.suffix ?? ''}
+            >
+              {formatMetric(m, lang)}
+            </span>
+            <span class="metric__label" aria-hidden="true">
+              {m.label}
+            </span>
+            {m.detail && (
+              <span class="metric__detail mono" aria-hidden="true">
+                {m.detail}
+              </span>
+            )}
+            <span class="visually-hidden">
+              {formatMetric(m, lang)} {m.label}
+              {m.detail ? ` (${m.detail})` : ''}
+            </span>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  .metrics {
+    position: relative;
+    padding-block: var(--space-6) var(--space-7);
+  }
+
+  .metrics__list {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px;
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-border);
+  }
+
+  @media (min-width: 860px) {
+    .metrics__list {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  .metric {
+    display: grid;
+    align-content: start;
+    gap: 0.3rem;
+    padding: clamp(1rem, 0.6rem + 1.5vw, 1.6rem);
+    background: var(--color-bg-elevated);
+  }
+
+  .metric__value {
+    font-size: clamp(1.7rem, 1.2rem + 2vw, 2.4rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text);
+  }
+
+  .metric__label {
+    color: var(--color-text-soft);
+    font-size: var(--text-sm);
+    line-height: 1.4;
+  }
+
+  .metric__detail {
+    color: var(--color-text-muted);
+    font-size: 0.7rem;
+  }
+</style>
+
+<script>
+  const list = document.querySelector<HTMLElement>('[data-metrics]');
+  const root = document.documentElement;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const counters = [...(list?.querySelectorAll<HTMLElement>('[data-count]') ?? [])];
+
+  if (list && counters.length && !reduced && root.dataset.motion !== 'paused' && 'IntersectionObserver' in window) {
+    const format = new Intl.NumberFormat(list.dataset.lang);
+    const render = (el: HTMLElement, n: number) => {
+      el.textContent = `${el.dataset.prefix ?? ''}${format.format(n)}${el.dataset.suffix ?? ''}`;
+    };
+    // Começa do zero desde já, para não mostrar o valor final e depois voltar a zero.
+    for (const el of counters) render(el, 0);
+    const run = () => {
+      const start = performance.now();
+      const duration = 1100;
+      const tick = (now: number) => {
+        const p = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - p, 3);
+        for (const el of counters) render(el, Math.round(Number(el.dataset.count) * eased));
+        if (p < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    };
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        run();
+      },
+      { threshold: 0.4 },
+    );
+    io.observe(list);
+  }
+</script>

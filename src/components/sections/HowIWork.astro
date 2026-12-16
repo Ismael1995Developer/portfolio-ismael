@@ -1,10 +1,13 @@
 ---
 import ChevronDown from '@lucide/astro/icons/chevron-down';
 import SectionHeading from '../ui/SectionHeading.astro';
-import { processSteps } from '../../data/process.ts';
+import { getProcessSteps } from '../../data/process.ts';
+import { langFromPath } from '../../i18n/langs.ts';
 import { useTranslations } from '../../i18n/ui.ts';
 
-const t = useTranslations();
+const lang = langFromPath(Astro.url.pathname);
+const t = useTranslations(lang);
+const processSteps = getProcessSteps(lang);
 ---
 
 <section id="como-trabalho" class="section" aria-labelledby="como-trabalho-title">

@@ -1,16 +1,21 @@
 /**
  * Validação do formulário de contato: compartilhada entre o navegador (mensagens imediatas)
- * e o servidor (/api/contact), que é quem decide. Sem dependências: roda nos dois lados e no `node --test`.
+ * e o servidor (/api/contact), que é quem decide. Sem dependências além dos idiomas: roda nos dois lados e no `node --test`.
+ * Mensagens de erro no idioma da página (português ou inglês).
  */
+import { isLang, type Lang } from '../i18n/langs.ts';
 
 export const contactSubjects = [
-  { value: 'oportunidade', label: 'Oportunidade profissional' },
-  { value: 'desenvolvimento', label: 'Desenvolvimento de software' },
-  { value: 'parceria', label: 'Parcerias' },
-  { value: 'outros', label: 'Outros assuntos' },
+  { value: 'oportunidade', label: 'Oportunidade profissional', labelEn: 'Job opportunity' },
+  { value: 'desenvolvimento', label: 'Desenvolvimento de software', labelEn: 'Software development' },
+  { value: 'parceria', label: 'Parcerias', labelEn: 'Partnerships' },
+  { value: 'outros', label: 'Outros assuntos', labelEn: 'Other' },
 ] as const;
 
 export type ContactSubject = (typeof contactSubjects)[number]['value'];
+
+/** Tempo mínimo entre abrir a página e enviar (ms). Abaixo disso, quase certamente é robô. */
+export const MIN_FILL_MS = 3000;
 
 export const limits = {
   name: { min: 2, max: 100 },
@@ -33,7 +38,7 @@ export interface ContactInput {
 export type FieldErrors = Partial<Record<keyof ContactInput, string>>;
 
 export type ValidationResult =
-  | { ok: true; data: ContactInput; honeypot: boolean; idempotencyKey: string | null }
+  | { ok: true; data: ContactInput; honeypot: boolean; tooFast: boolean; idempotencyKey: string | null; lang: Lang }
   | { ok: false; errors: FieldErrors };
 
 // E-mail: verificação simples e previsível (o envio real confirma o endereço).
@@ -59,21 +64,41 @@ export function cleanText(value: unknown): string {
     .trim();
 }
 
-const messages = {
-  nameRequired: 'Informe seu nome.',
-  nameShort: `O nome precisa ter pelo menos ${limits.name.min} caracteres.`,
-  nameLong: `O nome pode ter até ${limits.name.max} caracteres.`,
-  emailRequired: 'Informe seu e-mail.',
-  emailInvalid: 'Informe um e-mail válido, como nome@empresa.com.',
-  companyLong: `O nome da empresa pode ter até ${limits.company.max} caracteres.`,
-  subjectInvalid: 'Escolha um assunto.',
-  messageRequired: 'Escreva sua mensagem.',
-  messageShort: `A mensagem precisa ter pelo menos ${limits.message.min} caracteres.`,
-  messageLong: `A mensagem pode ter até ${limits.message.max} caracteres.`,
+const messages: Record<Lang, Record<string, string>> = {
+  'pt-BR': {
+    nameRequired: 'Informe seu nome.',
+    nameShort: `O nome precisa ter pelo menos ${limits.name.min} caracteres.`,
+    nameLong: `O nome pode ter até ${limits.name.max} caracteres.`,
+    emailRequired: 'Informe seu e-mail.',
+    emailInvalid: 'Informe um e-mail válido, como nome@empresa.com.',
+    companyLong: `O nome da empresa pode ter até ${limits.company.max} caracteres.`,
+    subjectInvalid: 'Escolha um assunto.',
+    messageRequired: 'Escreva sua mensagem.',
+    messageShort: `A mensagem precisa ter pelo menos ${limits.message.min} caracteres.`,
+    messageLong: `A mensagem pode ter até ${limits.message.max} caracteres.`,
+  },
+  en: {
+    nameRequired: 'Please enter your name.',
+    nameShort: `Your name must be at least ${limits.name.min} characters long.`,
+    nameLong: `Your name can be up to ${limits.name.max} characters long.`,
+    emailRequired: 'Please enter your e-mail.',
+    emailInvalid: 'Please enter a valid e-mail, such as name@company.com.',
+    companyLong: `The company name can be up to ${limits.company.max} characters long.`,
+    subjectInvalid: 'Please choose a subject.',
+    messageRequired: 'Please write your message.',
+    messageShort: `Your message must be at least ${limits.message.min} characters long.`,
+    messageLong: `Your message can be up to ${limits.message.max} characters long.`,
+  },
 };
 
-export function validateContact(raw: unknown): ValidationResult {
+/**
+ * `lang`: idioma das mensagens. Sem ele, vale o `lang` enviado pelo formulário (servidor) ou o português.
+ * `now`: relógio (injetável nos testes) para a verificação de tempo mínimo de preenchimento.
+ */
+export function validateContact(raw: unknown, lang?: Lang, now: number = Date.now()): ValidationResult {
   const input = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const language: Lang = lang ?? (isLang(input.lang) ? input.lang : 'pt-BR');
+  const m = messages[language];
   const name = cleanLine(input.name);
   const email = cleanLine(input.email).toLowerCase();
   const company = cleanLine(input.company);
@@ -81,36 +106,52 @@ export function validateContact(raw: unknown): ValidationResult {
   const message = cleanText(input.message);
   const errors: FieldErrors = {};
 
-  if (!name) errors.name = messages.nameRequired;
-  else if (name.length < limits.name.min) errors.name = messages.nameShort;
-  else if (name.length > limits.name.max) errors.name = messages.nameLong;
+  if (!name) errors.name = m.nameRequired;
+  else if (name.length < limits.name.min) errors.name = m.nameShort;
+  else if (name.length > limits.name.max) errors.name = m.nameLong;
 
-  if (!email) errors.email = messages.emailRequired;
-  else if (email.length > limits.email.max || !EMAIL_RE.test(email)) errors.email = messages.emailInvalid;
+  if (!email) errors.email = m.emailRequired;
+  else if (email.length > limits.email.max || !EMAIL_RE.test(email)) errors.email = m.emailInvalid;
 
-  if (company.length > limits.company.max) errors.company = messages.companyLong;
+  if (company.length > limits.company.max) errors.company = m.companyLong;
 
-  if (!contactSubjects.some((s) => s.value === subject)) errors.subject = messages.subjectInvalid;
+  if (!contactSubjects.some((s) => s.value === subject)) errors.subject = m.subjectInvalid;
 
-  if (!message) errors.message = messages.messageRequired;
-  else if (message.length < limits.message.min) errors.message = messages.messageShort;
-  else if (message.length > limits.message.max) errors.message = messages.messageLong;
+  if (!message) errors.message = m.messageRequired;
+  else if (message.length < limits.message.min) errors.message = m.messageShort;
+  else if (message.length > limits.message.max) errors.message = m.messageLong;
 
   if (Object.keys(errors).length) return { ok: false, errors };
 
   const key = typeof input.idempotencyKey === 'string' && IDEMPOTENCY_RE.test(input.idempotencyKey) ? input.idempotencyKey : null;
   // Honeypot: campo invisível para pessoas; se vier preenchido, é robô.
   const honeypot = typeof input.website === 'string' && input.website.trim() !== '';
+  // Armadilha de tempo: o formulário envia quando a página abriu. Envio quase instantâneo = robô.
+  // Sem o campo (cliente antigo ou chamada direta), não bloqueia: o limite por IP continua valendo.
+  const startedAt = typeof input.startedAt === 'number' && Number.isFinite(input.startedAt) ? input.startedAt : null;
+  const tooFast = startedAt !== null && now - startedAt < MIN_FILL_MS;
 
-  return { ok: true, data: { name, email, company, subject: subject as ContactSubject, message }, honeypot, idempotencyKey: key };
+  return {
+    ok: true,
+    data: { name, email, company, subject: subject as ContactSubject, message },
+    honeypot,
+    tooFast,
+    idempotencyKey: key,
+    lang: language,
+  };
 }
 
-export function subjectLabel(value: ContactSubject): string {
-  return contactSubjects.find((s) => s.value === value)?.label ?? 'Contato';
+export function subjectLabel(value: ContactSubject, lang: Lang = 'pt-BR'): string {
+  const subject = contactSubjects.find((s) => s.value === value);
+  if (!subject) return lang === 'en' ? 'Contact' : 'Contato';
+  return lang === 'en' ? subject.labelEn : subject.label;
 }
 
-/** Corpo do e-mail em texto simples (nada de HTML: sem risco de injeção de marcação). */
-export function buildEmailText(data: ContactInput): string {
+/**
+ * Corpo do e-mail em texto simples (nada de HTML: sem risco de injeção de marcação).
+ * Os rótulos ficam em português (a caixa de entrada é do Ismael); `lang` indica o idioma de quem escreveu.
+ */
+export function buildEmailText(data: ContactInput, lang: Lang = 'pt-BR'): string {
   return [
     `Nova mensagem pelo portfólio`,
     ``,
@@ -118,6 +159,7 @@ export function buildEmailText(data: ContactInput): string {
     `E-mail: ${data.email}`,
     `Empresa: ${data.company || '—'}`,
     `Assunto: ${subjectLabel(data.subject)}`,
+    `Idioma da página: ${lang === 'en' ? 'inglês' : 'português'}`,
     ``,
     `Mensagem:`,
     data.message,
@@ -127,12 +169,25 @@ export function buildEmailText(data: ContactInput): string {
   ].join('\n');
 }
 
+/** Corpo do e-mail que o próprio visitante envia pelo programa de e-mail (mailto), no idioma da página. */
+export function buildMailtoText(data: ContactInput, lang: Lang = 'pt-BR'): string {
+  const en = lang === 'en';
+  const lines = [`${en ? 'Name' : 'Nome'}: ${data.name}`];
+  if (data.company) lines.push(`${en ? 'Company' : 'Empresa'}: ${data.company}`);
+  lines.push(`${en ? 'Subject' : 'Assunto'}: ${subjectLabel(data.subject, lang)}`, '', data.message);
+  return lines.join('\n');
+}
+
 /** Texto para o WhatsApp a partir do formulário (o visitante revisa e confirma o envio no app). */
-export function buildWhatsappText(data: Partial<ContactInput>): string {
-  const lines = ['Olá, Ismael! Conheci seu portfólio.'];
-  if (data.name) lines.push(`Sou ${data.name}${data.company ? `, da ${data.company}` : ''}.`);
-  if (data.subject) lines.push(`Assunto: ${subjectLabel(data.subject)}.`);
+export function buildWhatsappText(data: Partial<ContactInput>, lang: Lang = 'pt-BR'): string {
+  const en = lang === 'en';
+  const lines = [en ? 'Hi Ismael! I found your portfolio.' : 'Olá, Ismael! Conheci seu portfólio.'];
+  if (data.name) {
+    const company = data.company ? (en ? `, from ${data.company}` : `, da ${data.company}`) : '';
+    lines.push(en ? `I'm ${data.name}${company}.` : `Sou ${data.name}${company}.`);
+  }
+  if (data.subject) lines.push(`${en ? 'Subject' : 'Assunto'}: ${subjectLabel(data.subject, lang)}.`);
   if (data.message) lines.push('', data.message);
-  if (data.email) lines.push('', `Meu e-mail: ${data.email}`);
+  if (data.email) lines.push('', `${en ? 'My e-mail' : 'Meu e-mail'}: ${data.email}`);
   return lines.join('\n');
 }

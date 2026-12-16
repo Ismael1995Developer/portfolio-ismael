@@ -21,6 +21,8 @@ async function scrollThrough(page: Page) {
       window.scrollTo(0, y);
       await new Promise((r) => setTimeout(r, 50));
     }
+    // O IntersectionObserver das entradas dispara depois do último passo: dá tempo para ele iniciar as animações.
+    await new Promise((r) => setTimeout(r, 300));
   });
   // Espera as animações de entrada (finitas) terminarem: o axe mede contraste com a opacidade do momento.
   await page.evaluate(() =>
@@ -367,4 +369,107 @@ test('página 404', async ({ page }) => {
   const res = await page.goto('/nao-existe');
   expect(res?.status()).toBe(404);
   await expect(page.locator('h1')).toHaveText('Página não encontrada');
+});
+
+// ---------- V3: inglês, galeria, decisões de engenharia e indicadores ----------
+
+for (const scheme of ['dark', 'light'] as const) {
+  test(`home em inglês (${scheme}): sem erros, sem rolagem horizontal e sem violações de acessibilidade`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    const errors = watchErrors(page);
+    await page.goto('/en');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('h1')).toContainText('José Ismael Correia');
+    await expect(page.getByText('I build software, integrate systems and improve processes with technology.')).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+    await scrollThrough(page);
+    const axe = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+}
+
+test('estudo de caso em inglês (LegisPro): decisões de engenharia com código, galeria e acessibilidade', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('/en/projects/legispro');
+  for (const heading of ['Context', 'Problem', 'Solution', 'Engineering decisions', 'Gallery']) {
+    await expect(page.getByRole('heading', { level: 2, name: heading })).toBeVisible();
+  }
+  await expect(page.locator('.code pre').first()).toContainText('requireTenantPermission');
+  await scrollThrough(page);
+  const axe = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+  expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
+  // Código sem rolagem horizontal da página no celular.
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+  expect(errors).toEqual([]);
+});
+
+test('galeria: amplia a captura num diálogo, fecha com Esc e devolve o foco', async ({ page }) => {
+  await page.goto('/projetos/legispro');
+  const thumb = page.locator('[data-gallery-open]').first();
+  await thumb.scrollIntoViewIfNeeded();
+  await thumb.focus();
+  await page.keyboard.press('Enter');
+  const dialog = page.locator('[data-lightbox]');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('img')).toHaveAttribute('alt', /LegisPro/);
+  await expect.poll(() => dialog.locator('img').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+  await expect(page.locator('#lightbox-caption')).toHaveText('Computador');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(thumb).toBeFocused();
+  // Botão de fechar.
+  await thumb.click();
+  await expect(dialog).toBeVisible();
+  await page.getByRole('button', { name: 'Fechar' }).click();
+  await expect(dialog).toBeHidden();
+});
+
+test('seletor de idioma: leva à mesma seção e ao mesmo estudo de caso no outro idioma', async ({ page }) => {
+  await page.goto('/contato');
+  await page.locator('[data-lang-switch]').click();
+  await expect(page).toHaveURL(/\/en\/contact$/);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.getByRole('heading', { level: 2, name: 'Let’s talk' })).toBeVisible();
+
+  await page.goto('/en/projects/leadforge-os');
+  await page.locator('[data-lang-switch]').click();
+  await expect(page).toHaveURL(/\/projetos\/leadforge-os$/);
+  await expect(page.getByRole('heading', { level: 2, name: 'Decisões de engenharia' })).toBeVisible();
+});
+
+test('seletor de idioma acompanha a seção visível depois de rolar', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => document.getElementById('formacao')!.scrollIntoView());
+  await expect(page).toHaveURL(/\/formacao$/);
+  await page.locator('[data-lang-switch]').click();
+  await expect(page).toHaveURL(/\/en\/education$/);
+});
+
+test('indicadores: contam até o valor final e os textos completos ficam para leitores de tela', async ({ page }) => {
+  await page.goto('/');
+  const metrics = page.locator('[data-metrics]');
+  await metrics.scrollIntoViewIfNeeded();
+  await expect(metrics.locator('.metric__value').first()).toHaveText('7.000+');
+  await expect(metrics.locator('.metric__value').nth(1)).toHaveText('~1.800');
+  await expect(metrics.locator('.metric__value').nth(2)).toHaveText('12');
+  await expect(metrics.locator('.metric__value').nth(3)).toHaveText('2016');
+  await expect(metrics.locator('.visually-hidden').first()).toHaveText(/7\.000\+ registros de CRM/);
+
+  await page.goto('/en');
+  await page.locator('[data-metrics]').scrollIntoViewIfNeeded();
+  await expect(page.locator('[data-metrics] .metric__value').first()).toHaveText('7,000+');
+});
+
+test('formulário em inglês: erros de validação no idioma da página', async ({ page }) => {
+  await page.route('**/api/contact', (route) =>
+    route.request().method() === 'GET' ? route.fulfill({ json: { enabled: true } }) : route.fulfill({ status: 500, json: {} }),
+  );
+  await page.goto('/en/contact');
+  await page.getByRole('button', { name: 'Send message' }).click();
+  await expect(page.locator('[data-error-summary]')).toBeVisible();
+  await expect(page.locator('#cf-name-error')).toHaveText('Please enter your name.');
+  await expect(page.locator('#cf-subject option').nth(1)).toHaveText('Job opportunity');
 });

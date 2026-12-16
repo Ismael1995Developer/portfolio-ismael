@@ -9,11 +9,14 @@ import ShieldCheck from '@lucide/astro/icons/shield-check';
 import BookOpen from '@lucide/astro/icons/book-open';
 import SectionHeading from '../ui/SectionHeading.astro';
 import Tag from '../ui/Tag.astro';
-import { skillGroups } from '../../data/skills.ts';
+import { getSkillGroups } from '../../data/skills.ts';
 import type { SkillIcon } from '../../data/types.ts';
+import { langFromPath } from '../../i18n/langs.ts';
 import { useTranslations } from '../../i18n/ui.ts';
 
-const t = useTranslations();
+const lang = langFromPath(Astro.url.pathname);
+const t = useTranslations(lang);
+const skillGroups = getSkillGroups(lang);
 const icons: Record<SkillIcon, typeof Server> = {
   layout: LayoutTemplate,
   server: Server,
@@ -52,7 +55,7 @@ const icons: Record<SkillIcon, typeof Server> = {
                 <h3>{group.title}</h3>
               </div>
               <p class="bento__desc">{group.description}</p>
-              <ul class="bento__skills" aria-label={`Tecnologias de ${group.title}`}>
+              <ul class="bento__skills" aria-label={t('skills.group', { group: group.title })}>
                 {group.skills.map((s) => (
                   <li>
                     <Tag variant={s.level === 'estudo' ? 'study' : group.featured ? 'accent' : 'default'}>

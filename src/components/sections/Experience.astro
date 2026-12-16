@@ -2,10 +2,14 @@
 import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
 import SectionHeading from '../ui/SectionHeading.astro';
 import Tag from '../ui/Tag.astro';
-import { experience, entrepreneurship } from '../../data/experience.ts';
+import { getExperience, getEntrepreneurship } from '../../data/experience.ts';
+import { langFromPath } from '../../i18n/langs.ts';
 import { useTranslations } from '../../i18n/ui.ts';
 
-const t = useTranslations();
+const lang = langFromPath(Astro.url.pathname);
+const t = useTranslations(lang);
+const experience = getExperience(lang);
+const entrepreneurship = getEntrepreneurship(lang);
 ---
 
 <section id="experiencia" class="section" aria-labelledby="experiencia-title">
@@ -46,7 +50,7 @@ const t = useTranslations();
         <p class="venture__desc">{entrepreneurship.description}</p>
       </div>
       <div class="venture__side">
-        <ul class="venture__products" aria-label="Frentes">
+        <ul class="venture__products" aria-label={t('experience.fronts')}>
           {entrepreneurship.products.map((p) => <li><Tag>{p}</Tag></li>)}
         </ul>
         <a class="venture__link" href={entrepreneurship.url} target="_blank" rel="noopener noreferrer">

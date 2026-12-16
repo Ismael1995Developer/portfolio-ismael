@@ -2,11 +2,15 @@
 import ArrowUp from '@lucide/astro/icons/arrow-up';
 import Mail from '@lucide/astro/icons/mail';
 import BrandIcon from './ui/BrandIcon.astro';
-import { profile } from '../data/profile.ts';
-import { contact, whatsappUrl } from '../data/contact.ts';
+import { getProfile } from '../data/profile.ts';
+import { contact, whatsappMessage, whatsappUrl } from '../data/contact.ts';
+import { homePath } from '../data/navigation.ts';
+import { langFromPath } from '../i18n/langs.ts';
 import { useTranslations } from '../i18n/ui.ts';
 
-const t = useTranslations();
+const lang = langFromPath(Astro.url.pathname);
+const t = useTranslations(lang);
+const profile = getProfile(lang);
 const year = new Date().getFullYear();
 ---
 
@@ -17,7 +21,7 @@ const year = new Date().getFullYear();
       <p class="muted">{profile.role} · {profile.location.city}, {profile.location.stateCode}</p>
       <p class="footer__brand mono">{profile.brand}</p>
     </div>
-    <ul class="footer__social" aria-label="Contato e perfis profissionais">
+    <ul class="footer__social" aria-label={t('footer.social')}>
       {
         contact.linkedin.enabled && (
           <li>
@@ -48,14 +52,14 @@ const year = new Date().getFullYear();
       {
         contact.whatsapp.enabled && (
           <li>
-            <a href={whatsappUrl()} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp ${t('external')}`}>
+            <a href={whatsappUrl(whatsappMessage(lang))} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp ${t('external')}`}>
               <BrandIcon name="whatsapp" />
             </a>
           </li>
         )
       }
       <li>
-        <a href="/" aria-label={t('footer.top')} data-to-top><ArrowUp aria-hidden="true" /></a>
+        <a href={homePath(lang)} aria-label={t('footer.top')} data-to-top><ArrowUp aria-hidden="true" /></a>
       </li>
     </ul>
   </div>

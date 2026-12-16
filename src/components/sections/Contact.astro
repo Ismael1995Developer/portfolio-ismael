@@ -5,10 +5,13 @@ import FileText from '@lucide/astro/icons/file-text';
 import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
 import BrandIcon from '../ui/BrandIcon.astro';
 import ContactForm from './ContactForm.astro';
-import { contact, contactSection, formatPhone, whatsappUrl } from '../../data/contact.ts';
+import { contact, formatPhone, resumePath, whatsappMessage, whatsappUrl } from '../../data/contact.ts';
+import { langFromPath } from '../../i18n/langs.ts';
 import { useTranslations } from '../../i18n/ui.ts';
 
-const t = useTranslations();
+const lang = langFromPath(Astro.url.pathname);
+const t = useTranslations(lang);
+const resume = resumePath(lang);
 const handle = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
 ---
 
@@ -17,18 +20,20 @@ const handle = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(
     <div class="contact__panel">
       <div class="contact__text" data-reveal>
         <p class="contact__eyebrow mono">{t('contact.eyebrow')}</p>
-        <h2 id="contato-title">{contactSection.title}</h2>
-        <p class="contact__desc">{contactSection.description}</p>
+        <h2 id="contato-title">{t('contact.title')}</h2>
+        <p class="contact__desc">{t('contact.description')}</p>
 
         <h3 class="visually-hidden">{t('contact.channels')}</h3>
         <ul class="channels">
           {
             contact.whatsapp.enabled && (
               <li>
-                <a class="channel channel--wa" href={whatsappUrl()} target="_blank" rel="noopener noreferrer">
+                <a class="channel channel--wa" href={whatsappUrl(whatsappMessage(lang))} target="_blank" rel="noopener noreferrer">
                   <BrandIcon name="whatsapp" size={22} />
                   <span>
-                    <strong>{t('contact.whatsapp')}</strong>
+                    <strong>
+                      {t('contact.whatsapp')} <em class="channel__hint">{t('contact.whatsapp.hint')}</em>
+                    </strong>
                     <small class="mono">{formatPhone()}</small>
                   </span>
                   <ArrowUpRight class="channel__arrow" aria-hidden="true" />
@@ -100,12 +105,12 @@ const handle = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(
         {
           contact.resume.enabled && (
             <div class="resume">
-              <a class="resume__btn" href={contact.resume.path} download>
+              <a class="resume__btn" href={resume} download>
                 <FileDown aria-hidden="true" />
                 {t('contact.resume')}
                 <span class="visually-hidden"> (PDF)</span>
               </a>
-              <a class="resume__link" href={contact.resume.path} target="_blank" rel="noopener noreferrer">
+              <a class="resume__link" href={resume} target="_blank" rel="noopener noreferrer">
                 <FileText aria-hidden="true" />
                 {t('contact.resume.view')}
                 <span class="visually-hidden">{t('external')}</span>
@@ -211,6 +216,19 @@ const handle = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(
   .channel span {
     display: grid;
     min-width: 0;
+  }
+
+  .channel__hint {
+    margin-left: 0.35rem;
+    padding: 0.05rem 0.45rem;
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--color-success) 14%, transparent);
+    color: light-dark(#065f46, #6ee7b7);
+    font-size: 0.7rem;
+    font-style: normal;
+    font-weight: 600;
+    vertical-align: 0.1em;
+    white-space: nowrap;
   }
 
   .channel small {

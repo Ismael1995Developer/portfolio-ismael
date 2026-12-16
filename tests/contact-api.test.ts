@@ -1,8 +1,16 @@
 // Validação do formulário e endpoint /api/contact com Resend e Upstash simulados (nenhuma chamada real de rede).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildEmailText, buildWhatsappText, cleanLine, validateContact, MAX_BODY_BYTES } from '../src/lib/contact-validation.ts';
-import { contactConfig, handleContactGet, handleContactMethodNotAllowed, handleContactPost, RATE_LIMIT, type ContactEnv } from '../src/lib/contact-handler.ts';
+import { buildEmailText, buildWhatsappText, cleanLine, validateContact, MAX_BODY_BYTES, MIN_FILL_MS } from '../src/lib/contact-validation.ts';
+import {
+  contactConfig,
+  handleContactGet,
+  handleContactMethodNotAllowed,
+  handleContactPost,
+  GLOBAL_DAILY_LIMIT,
+  RATE_LIMIT,
+  type ContactEnv,
+} from '../src/lib/contact-handler.ts';
 
 const ORIGIN = 'https://portfolio.example';
 
@@ -79,6 +87,34 @@ test('textos de e-mail e WhatsApp são texto simples com os dados informados', (
   assert.match(wa, /Sou Maria Souza, da Empresa\./);
 });
 
+test('inglês: mensagens de erro, assunto e WhatsApp no idioma da página; e-mail indica o idioma', () => {
+  const bad = validateContact({ ...valid, email: 'x', lang: 'en' });
+  assert.ok(!bad.ok && /valid e-mail/.test(bad.errors.email ?? ''));
+  const explicit = validateContact({ ...valid, name: '' }, 'en');
+  assert.ok(!explicit.ok && explicit.errors.name === 'Please enter your name.');
+  const r = validateContact({ ...valid, lang: 'en' });
+  assert.ok(r.ok && r.lang === 'en');
+  if (!r.ok) return;
+  const wa = buildWhatsappText(r.data, 'en');
+  assert.match(wa, /^Hi Ismael!/);
+  assert.match(wa, /I'm Maria Souza, from Empresa\./);
+  assert.match(wa, /Subject: Job opportunity\./);
+  assert.match(buildEmailText(r.data, 'en'), /Idioma da página: inglês/);
+  // Idioma desconhecido cai no português.
+  const fallback = validateContact({ ...valid, lang: 'xx' });
+  assert.ok(fallback.ok && fallback.lang === 'pt-BR');
+});
+
+test('tempo mínimo de preenchimento: envio instantâneo é marcado; sem o campo, não bloqueia', () => {
+  const now = 1_000_000;
+  const fast = validateContact({ ...valid, startedAt: now - 500 }, undefined, now);
+  assert.ok(fast.ok && fast.tooFast);
+  const human = validateContact({ ...valid, startedAt: now - MIN_FILL_MS - 1 }, undefined, now);
+  assert.ok(human.ok && !human.tooFast);
+  const missing = validateContact(valid, undefined, now);
+  assert.ok(missing.ok && !missing.tooFast);
+});
+
 // ---------- configuração ----------
 
 test('envio desligado sem CONTACT_ENABLED=true ou sem qualquer variável', () => {
@@ -109,6 +145,7 @@ test('outros métodos recebem 405 com Allow', async () => {
 interface FakeOptions {
   idemTaken?: boolean;
   count?: number;
+  globalCount?: number;
   redisDown?: boolean;
   resend?: 'ok' | 'error' | 'timeout';
 }
@@ -123,10 +160,10 @@ function fakeServices(opts: FakeOptions = {}) {
       if (opts.redisDown) throw new TypeError('fetch failed');
       const commands = body as (string | number)[][];
       return Response.json(
-        commands.map(([cmd]) => {
+        commands.map(([cmd, key]) => {
           if (cmd === 'SET' && commands.length === 1) return { result: opts.idemTaken ? null : 'OK' };
           if (cmd === 'SET') return { result: 'OK' };
-          if (cmd === 'INCR') return { result: opts.count ?? 1 };
+          if (cmd === 'INCR') return { result: String(key).startsWith('contact:global:') ? (opts.globalCount ?? 1) : (opts.count ?? 1) };
           return { result: 1 };
         }),
       );
@@ -245,6 +282,43 @@ test('acima do limite por IP: 429 com Retry-After', async () => {
   assert.equal(res.status, 429);
   assert.equal(res.headers.get('retry-after'), String(RATE_LIMIT.windowSeconds));
   assert.ok(!calls.some((c) => c.url.includes('resend')));
+});
+
+test('contadores usam transação (multi-exec): SET NX EX e INCR juntos, sem chave sem prazo', async () => {
+  const { fetchImpl, calls } = fakeServices();
+  await handleContactPost(post(valid), env, fetchImpl);
+  const counters = calls.filter((c) => JSON.stringify(c.body).includes('"INCR"'));
+  assert.equal(counters.length, 2, 'limite por IP e limite global');
+  for (const c of counters) {
+    assert.equal(c.url, 'https://redis.example/multi-exec');
+    const [set, incr] = c.body as (string | number)[][];
+    assert.deepEqual([set[0], set[3], set[5], incr[0]], ['SET', 'EX', 'NX', 'INCR']);
+    assert.equal(set[1], incr[1]);
+  }
+  assert.match(String((counters[1].body as string[][])[1][1]), /^contact:global:\d{4}-\d{2}-\d{2}$/);
+});
+
+test('limite global diário: 429 sem enviar e chave liberada', async () => {
+  const { fetchImpl, calls } = fakeServices({ globalCount: GLOBAL_DAILY_LIMIT + 1 });
+  const res = await handleContactPost(post(valid), env, fetchImpl);
+  assert.equal(res.status, 429);
+  assert.equal((await res.json()).code, 'global-limit');
+  assert.ok(!calls.some((c) => c.url.includes('resend')));
+  assert.ok(calls.some((c) => JSON.stringify(c.body).includes('"DEL"')));
+});
+
+test('visitante acima do próprio limite não consome a cota global', async () => {
+  const { fetchImpl, calls } = fakeServices({ count: RATE_LIMIT.limit + 1 });
+  await handleContactPost(post(valid), env, fetchImpl);
+  assert.ok(!calls.some((c) => JSON.stringify(c.body).includes('contact:global:')));
+});
+
+test('envio rápido demais (robô): 200 sem chamar Redis nem Resend', async () => {
+  const { fetchImpl, calls } = fakeServices();
+  const res = await handleContactPost(post({ ...valid, startedAt: Date.now() }), env, fetchImpl);
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).code, 'ignored');
+  assert.equal(calls.length, 0);
 });
 
 test('Redis fora do ar: 503 e nada é enviado (falha fechada)', async () => {

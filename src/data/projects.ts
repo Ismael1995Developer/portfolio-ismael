@@ -1,6 +1,11 @@
 import type { Project, ProjectCategory, ProjectStatus } from './types.ts';
+import type { Lang, Localized } from '../i18n/langs.ts';
+import { term } from '../i18n/terms.ts';
+import { projectsEn } from './projects.en.ts';
 import legisproSite from '../assets/images/projects/sites/legispro.webp';
+import legisproMobile from '../assets/images/projects/sites/legispro-mobile.webp';
 import leadforgeSite from '../assets/images/projects/sites/leadforge.webp';
+import leadforgeMobile from '../assets/images/projects/sites/leadforge-mobile.webp';
 import ultratechSite from '../assets/images/projects/sites/ultratech.webp';
 import ultratechMobile from '../assets/images/projects/sites/ultratech-mobile.webp';
 import karineSite from '../assets/images/projects/sites/karine.webp';
@@ -16,21 +21,26 @@ import agentesCover from '../assets/images/projects/agentes-ia.webp';
 import infraCover from '../assets/images/projects/infraestrutura-devops.webp';
 
 /** Filtros da seção de projetos, nesta ordem. */
-export const categoryLabels: Record<ProjectCategory, string> = {
-  saas: 'SaaS',
-  fullstack: 'Full Stack',
-  ia: 'IA e automação',
-  integracao: 'Integrações',
-  web: 'Websites',
-  devops: 'DevOps',
+const categoryText: Localized<Record<ProjectCategory, string>> = {
+  'pt-BR': { saas: 'SaaS', fullstack: 'Full Stack', ia: 'IA e automação', integracao: 'Integrações', web: 'Websites', devops: 'DevOps' },
+  en: { saas: 'SaaS', fullstack: 'Full Stack', ia: 'AI and automation', integracao: 'Integrations', web: 'Websites', devops: 'DevOps' },
 };
 
-export const statusLabels: Record<ProjectStatus, string> = {
-  producao: 'Em produção',
-  desenvolvimento: 'Em desenvolvimento',
-  continuo: 'Em evolução contínua',
-  interno: 'Uso interno',
+const statusText: Localized<Record<ProjectStatus, string>> = {
+  'pt-BR': { producao: 'Em produção', desenvolvimento: 'Em desenvolvimento', continuo: 'Em evolução contínua', interno: 'Uso interno' },
+  en: { producao: 'In production', desenvolvimento: 'In development', continuo: 'Continuously evolving', interno: 'Internal use' },
 };
+
+export function categoryLabelsFor(lang: Lang): Record<ProjectCategory, string> {
+  return categoryText[lang];
+}
+
+export function statusLabelsFor(lang: Lang): Record<ProjectStatus, string> {
+  return statusText[lang];
+}
+
+export const categoryLabels = categoryText['pt-BR'];
+export const statusLabels = statusText['pt-BR'];
 
 /**
  * Projetos, na ordem de prioridade do site. `featured` = aparece entre os destaques iniciais.
@@ -78,7 +88,10 @@ export const projects: Project[] = [
     ],
     results: [],
     architecture: 'legispro',
-    screenshots: [],
+    screenshots: [
+      { src: legisproSite, alt: 'Página inicial do site do LegisPro no computador', device: 'desktop', url: 'https://legispro.leadforgedigital.com.br/' },
+      { src: legisproMobile, alt: 'Página inicial do site do LegisPro no celular', device: 'mobile' },
+    ],
     cover: legisproSite,
     coverAlt: 'Página inicial do site do LegisPro',
     links: {
@@ -124,7 +137,10 @@ export const projects: Project[] = [
     ],
     results: [],
     architecture: 'leadforge',
-    screenshots: [],
+    screenshots: [
+      { src: leadforgeSite, alt: 'Página inicial do site da LeadForge Digital no computador', device: 'desktop', url: 'https://leadforgedigital.com.br/' },
+      { src: leadforgeMobile, alt: 'Página inicial do site da LeadForge Digital no celular', device: 'mobile' },
+    ],
     cover: leadforgeSite,
     coverAlt: 'Página inicial do site da LeadForge Digital',
     links: {
@@ -465,11 +481,31 @@ export const projects: Project[] = [
   },
 ];
 
-export function getProject(slug: string): Project | undefined {
-  return projects.find((p) => p.slug === slug);
+/** Projetos no idioma pedido: textos de `projects.en.ts` sobre os dados em português (imagens, links e tecnologias são os mesmos). */
+export function getProjects(lang: Lang): Project[] {
+  if (lang === 'pt-BR') return projects;
+  return projects.map((p) => {
+    const text = projectsEn[p.slug];
+    if (!text) throw new Error(`Projeto sem tradução para o inglês: ${p.slug}`);
+    const { screenshotAlts, links, ...rest } = text;
+    return {
+      ...p,
+      ...rest,
+      tech: p.tech.map((name) => term(name, lang)),
+      screenshots: p.screenshots.map((shot, i) => ({ ...shot, alt: screenshotAlts?.[i] ?? shot.alt })),
+      links: {
+        ...(p.links.demo ? { demo: { ...p.links.demo, label: links?.demo ?? p.links.demo.label } } : {}),
+        ...(p.links.repo ? { repo: { ...p.links.repo, label: links?.repo ?? p.links.repo.label } } : {}),
+      },
+    };
+  });
 }
 
-/** Categorias que realmente aparecem em algum projeto, na ordem de `categoryLabels`. */
+export function getProject(slug: string, lang: Lang = 'pt-BR'): Project | undefined {
+  return getProjects(lang).find((p) => p.slug === slug);
+}
+
+/** Categorias que realmente aparecem em algum projeto, na ordem dos filtros. */
 export const usedCategories = (Object.keys(categoryLabels) as ProjectCategory[]).filter((c) =>
   projects.some((p) => p.categories.includes(c)),
 );

@@ -1,4 +1,6 @@
 import type { SkillGroup } from './types.ts';
+import type { Lang } from '../i18n/langs.ts';
+import { term } from '../i18n/terms.ts';
 
 /**
  * Competências por especialidade. `level`:
@@ -143,3 +145,24 @@ export const skillGroups: SkillGroup[] = [
     ],
   },
 ];
+
+/** Título e descrição de cada grupo em inglês (os nomes das tecnologias passam por `term`). */
+const groupsEn: Record<string, { title: string; description: string }> = {
+  frontend: { title: 'Frontend', description: 'Fast, accessible and responsive interfaces.' },
+  backend: { title: 'Backend', description: 'APIs, business rules and integrations.' },
+  ia: { title: 'Automation and AI', description: 'Agents, AI model integrations and automated processes tied to business rules.' },
+  dados: { title: 'Data', description: 'Modeling, persistence and quality.' },
+  corporativo: { title: 'Enterprise systems', description: 'Connecting the tools companies use every day.' },
+  infra: { title: 'Infrastructure and DevOps', description: 'From server to deployment.' },
+  qualidade: { title: 'Quality', description: 'Tests and practices that keep systems reliable.' },
+  estudos: { title: 'Currently studying', description: 'Topics I am studying to grow; not presented as professional experience.' },
+};
+
+export function getSkillGroups(lang: Lang): SkillGroup[] {
+  if (lang === 'pt-BR') return skillGroups;
+  return skillGroups.map((g) => ({
+    ...g,
+    ...(groupsEn[g.id] ?? {}),
+    skills: g.skills.map((s) => ({ ...s, name: term(s.name, lang) })),
+  }));
+}

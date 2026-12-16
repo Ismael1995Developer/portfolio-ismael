@@ -3,16 +3,19 @@
  * Navegação por endereço limpo na página inicial: o menu leva a /projetos (sem “#”) e rola até a seção.
  * Sem JavaScript os links continuam funcionando (cada endereço carrega a página já na seção).
  */
-import { navigation } from '../data/navigation.ts';
+import { getNavigation } from '../data/navigation.ts';
+import { langFromPath } from '../i18n/langs.ts';
 
-const ids = navigation.map((n) => n.id);
+// id da seção → endereço no idioma da página (/projetos ou /en/projects).
+const paths = Object.fromEntries(getNavigation(langFromPath(Astro.url.pathname)).map((n) => [n.id, n.path]));
 ---
 
-<div hidden data-section-ids={ids.join(' ')}></div>
+<div hidden data-section-paths={JSON.stringify(paths)}></div>
 
 <script>
-  const ids = (document.querySelector<HTMLElement>('[data-section-ids]')?.dataset.sectionIds ?? '').split(' ').filter(Boolean);
-  const pathOf = (id: string) => (id === 'inicio' ? '/' : `/${id}`);
+  const paths = JSON.parse(document.querySelector<HTMLElement>('[data-section-paths]')?.dataset.sectionPaths ?? '{}') as Record<string, string>;
+  const ids = Object.keys(paths);
+  const pathOf = (id: string) => paths[id];
   const idFor = (path: string) => {
     const clean = path.replace(/\/+$/, '') || '/';
     return ids.find((id) => pathOf(id) === clean);
@@ -33,7 +36,7 @@ const ids = navigation.map((n) => n.id);
 
   // Entrada direta em /projetos etc.: abre já na seção.
   const initial = idFor(location.pathname);
-  if (initial && initial !== 'inicio') {
+  if (initial && initial !== ids[0]) {
     history.scrollRestoration = 'manual';
     requestAnimationFrame(() => scrollTo(initial, false));
     lockUntil = Date.now() + 900;

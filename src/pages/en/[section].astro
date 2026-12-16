@@ -1,0 +1,17 @@
+---
+/**
+ * Clean section addresses in English (/en/about, /en/projects...): the same English home page, opened
+ * scrolled to the section. The canonical points to /en and these pages stay out of the sitemap.
+ */
+import Base from '../../layouts/Base.astro';
+import Home from '../../components/Home.astro';
+import { sectionSlugsFor } from '../../data/navigation.ts';
+
+export function getStaticPaths() {
+  return sectionSlugsFor('en').map((section) => ({ params: { section } }));
+}
+---
+
+<Base schema path="/en">
+  <Home />
+</Base>

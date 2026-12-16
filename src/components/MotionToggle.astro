@@ -5,12 +5,20 @@
  */
 import Pause from '@lucide/astro/icons/pause';
 import Play from '@lucide/astro/icons/play';
+import { langFromPath } from '../i18n/langs.ts';
 import { useTranslations } from '../i18n/ui.ts';
 
-const t = useTranslations();
+const t = useTranslations(langFromPath(Astro.url.pathname));
 ---
 
-<button type="button" class="motion-toggle" aria-pressed="false" data-motion-toggle>
+<button
+  type="button"
+  class="motion-toggle"
+  aria-pressed="false"
+  data-motion-toggle
+  data-label-pause={t('motion.pause')}
+  data-label-play={t('motion.play')}
+>
   <Pause class="motion-toggle__pause" aria-hidden="true" />
   <Play class="motion-toggle__play" aria-hidden="true" />
   <span>{t('motion.pause')}</span>
@@ -62,16 +70,13 @@ const t = useTranslations();
 </style>
 
 <script>
-  import { useTranslations } from '../i18n/ui.ts';
-
-  const t = useTranslations();
   const root = document.documentElement;
   document.querySelectorAll<HTMLButtonElement>('[data-motion-toggle]').forEach((button) => {
     const label = button.querySelector('span')!;
     const sync = () => {
       const paused = root.dataset.motion === 'paused';
       button.setAttribute('aria-pressed', String(paused));
-      label.textContent = paused ? t('motion.play') : t('motion.pause');
+      label.textContent = (paused ? button.dataset.labelPlay : button.dataset.labelPause) ?? '';
     };
     button.addEventListener('click', () => {
       const paused = root.dataset.motion !== 'paused';

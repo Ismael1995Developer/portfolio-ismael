@@ -1,6 +1,21 @@
 @import '@fontsource-variable/geist/wght.css';
 @import '@fontsource-variable/jetbrains-mono/wght.css';
+
 @import './tokens.css';
+
+/*
+ * Fonte substituta com as métricas da Geist (largura e altura medidas no Chrome: Geist ≈ 2,65% mais larga que
+ * Arial/Liberation Sans). Enquanto a Geist carrega, o texto já ocupa o mesmo espaço: a troca de fonte não
+ * empurra o conteúdo (evita o CLS de 0,109 medido no topo da V2 no celular).
+ */
+@font-face {
+  font-family: 'Geist Fallback';
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans-Regular'), local('Arimo'), local('Helvetica'), local('Roboto');
+  size-adjust: 102.65%;
+  ascent-override: 98.4%;
+  descent-override: 29.2%;
+  line-gap-override: 0%;
+}
 
 *,
 *::before,

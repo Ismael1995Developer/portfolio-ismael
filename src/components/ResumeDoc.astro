@@ -1,0 +1,299 @@
+---
+/**
+ * Currículo em formato de impressão (A4), em português (/curriculo) ou inglês (/en/resume).
+ * Fonte dos PDFs públicos: `npm run resume` imprime as duas páginas em public/documents/.
+ * Fica fora do sitemap e com noindex (o PDF é o documento oficial).
+ * Sem CPF, endereço residencial ou documentos pessoais: só cidade, e-mail, WhatsApp e perfis profissionais.
+ * Pensado para leitura por ATS: texto selecionável, uma coluna, títulos simples e marcadores em texto.
+ */
+import Base from '../layouts/Base.astro';
+import { getProfile } from '../data/profile.ts';
+import { contact, formatPhone } from '../data/contact.ts';
+import { getExperience, getEntrepreneurship } from '../data/experience.ts';
+import { getEducation } from '../data/education.ts';
+import { getSkillGroups } from '../data/skills.ts';
+import { getProjects } from '../data/projects.ts';
+import { getResumeText, resume } from '../data/resume.ts';
+import { resumePagePath } from '../data/navigation.ts';
+import { portfolioUrl } from '../config/site.ts';
+import type { Lang } from '../i18n/langs.ts';
+import { useTranslations } from '../i18n/ui.ts';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+const profile = getProfile(lang);
+const text = getResumeText(lang);
+const experience = getExperience(lang);
+const entrepreneurship = getEntrepreneurship(lang);
+const { education, courses, languages } = getEducation(lang);
+const projects = getProjects(lang);
+const skillGroups = getSkillGroups(lang);
+const portfolio = lang === 'en' ? `${portfolioUrl}/en` : portfolioUrl;
+
+const strip = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+const groups = resume.skillGroups
+  .map((id) => skillGroups.find((g) => g.id === id))
+  .filter((g) => !!g)
+  .map((g) => ({ title: g.title, skills: g.skills.filter((s) => s.level === 'pratica').map((s) => s.name) }));
+const selected = resume.projects.map((slug) => projects.find((p) => p.slug === slug)).filter((p) => !!p);
+---
+
+<Base title={`${t('resume.doc')} — ${profile.name}`} description={`${t('resume.doc')}: ${profile.name}, ${text.title}.`} path={resumePagePath(lang)} noindex bare>
+  <div class="cv">
+    <header class="cv__head">
+      <h1>{profile.name}</h1>
+      <p class="cv__title">{text.title}</p>
+      <p class="cv__contacts">
+        <span>{profile.location.city} — {profile.location.stateCode}{lang === 'en' ? `, ${profile.location.country}` : ''}</span>
+        {contact.whatsapp.enabled && <span>{formatPhone()}</span>}
+        {contact.email.enabled && <span>{contact.email.address}</span>}
+      </p>
+      <p class="cv__contacts">
+        {contact.linkedin.enabled && <span>{strip(contact.linkedin.url)}</span>}
+        {contact.github.enabled && <span>{strip(contact.github.url)}</span>}
+      </p>
+      <p class="cv__contacts">
+        <span>{t('resume.portfolio')}: {strip(portfolio)}</span>
+      </p>
+    </header>
+
+    <section>
+      <h2>{t('resume.summary')}</h2>
+      <p>{text.summary}</p>
+    </section>
+
+    <section>
+      <h2>{t('resume.skills')}</h2>
+      <dl class="cv__skills">
+        {
+          groups.map((g) => (
+            <div>
+              <dt>{g.title}:</dt>
+              <dd>{g.skills.join(', ')}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </section>
+
+    <section>
+      <h2>{t('resume.experience')}</h2>
+      {
+        experience.map((job) => (
+          <article class="cv__job">
+            <h3>
+              {job.role} | {job.company} <span class="cv__period">{job.period.label}</span>
+            </h3>
+            <ul>
+              {job.activities.map((a) => (
+                <li>{a}</li>
+              ))}
+            </ul>
+          </article>
+        ))
+      }
+      <article class="cv__job">
+        <h3>
+          {t('resume.independent')} | {entrepreneurship.company} <span class="cv__period">{strip(entrepreneurship.url)}</span>
+        </h3>
+        <p>{entrepreneurship.description}</p>
+      </article>
+    </section>
+
+    <section>
+      <h2>{t('resume.projects')}</h2>
+      {
+        selected.map((p) => (
+          <article class="cv__job">
+            <h3>
+              {p.name}
+              {p.links.demo && <span class="cv__period">{strip(p.links.demo.url)}</span>}
+            </h3>
+            <p>{p.summary}</p>
+            <p class="cv__tech">{t('resume.tech')}: {p.tech.join(', ')}.</p>
+          </article>
+        ))
+      }
+    </section>
+
+    <section>
+      <h2>{t('resume.education')}</h2>
+      <ul class="cv__plain">
+        {
+          education.map((e) => (
+            <li>
+              <strong>{e.title}</strong> — {e.institution}
+              {e.detail && ` — ${e.detail.toLowerCase()}`}
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section>
+      <h2>{t('resume.courses')}</h2>
+      <ul class="cv__plain">
+        {
+          courses.map((c) => (
+            <li>
+              {c.title}
+              {c.detail && ` — ${c.detail}`}
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section>
+      <h2>{t('resume.languages')}</h2>
+      <ul class="cv__plain">
+        {
+          languages.map((l) => (
+            <li>
+              <strong>{l.name}</strong> — {l.level.toLowerCase()}
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+  </div>
+</Base>
+
+<style>
+  /* Página de impressão: cores fixas claras, independentes do tema do site. */
+  :global(html:has(> body.is-bare)),
+  :global(body.is-bare) {
+    background: #fff;
+    color: #111827;
+  }
+
+  .cv {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 40px 48px;
+    color: #111827;
+    font-size: 10.5pt;
+    line-height: 1.45;
+  }
+
+  .cv__head {
+    text-align: center;
+    padding-bottom: 12px;
+    border-bottom: 2px solid #1d4ed8;
+  }
+
+  h1 {
+    font-size: 22pt;
+    letter-spacing: -0.02em;
+    color: #0b1220;
+  }
+
+  .cv__title {
+    margin-top: 2px;
+    font-size: 12pt;
+    font-weight: 600;
+    color: #1d4ed8;
+  }
+
+  .cv__contacts span + span::before {
+    content: '·';
+    margin-right: 10px;
+    color: #9ca3af;
+  }
+
+  .cv__contacts {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 10px;
+    margin-top: 4px;
+    font-size: 9.5pt;
+    color: #374151;
+  }
+
+  section {
+    margin-top: 14px;
+  }
+
+  h2 {
+    margin-bottom: 6px;
+    padding-bottom: 2px;
+    border-bottom: 1px solid #d1d5db;
+    font-size: 11.5pt;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #1d4ed8;
+  }
+
+  h3 {
+    font-size: 10.5pt;
+    color: #0b1220;
+  }
+
+  .cv__period {
+    float: right;
+    font-weight: 500;
+    color: #4b5563;
+  }
+
+  .cv__job {
+    margin-top: 8px;
+    break-inside: avoid;
+  }
+
+  /* Marcadores em texto (•): leitores de currículo (ATS) separam os itens mesmo quando a linha quebra. */
+  .cv__job ul,
+  .cv__plain {
+    margin-top: 2px;
+    padding-left: 14px;
+    list-style: none;
+  }
+
+  .cv__job li::before,
+  .cv__plain li::before {
+    content: '• ';
+    margin-left: -12px;
+    display: inline-block;
+    width: 12px;
+  }
+
+  .cv__job li + li {
+    margin-top: 1px;
+  }
+
+  .cv__tech {
+    color: #4b5563;
+    font-size: 9.5pt;
+  }
+
+  .cv__skills div {
+    display: flex;
+    gap: 6px;
+  }
+
+  .cv__skills dt {
+    flex-shrink: 0;
+    font-weight: 600;
+  }
+
+  .cv__skills dd {
+    margin: 0;
+  }
+
+
+  @page {
+    size: A4;
+    margin: 14mm 12mm;
+  }
+
+  @media print {
+    .cv {
+      max-width: none;
+      padding: 0;
+    }
+  }
+</style>

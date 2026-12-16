@@ -1,17 +1,23 @@
 ---
+/** 404 única (a Vercel serve a mesma para qualquer endereço): texto em português e em inglês. */
 import Base from '../layouts/Base.astro';
 import Button from '../components/ui/Button.astro';
 import { useTranslations } from '../i18n/ui.ts';
 
-const t = useTranslations();
+const pt = useTranslations('pt-BR');
+const en = useTranslations('en');
 ---
 
-<Base title={`${t('notfound.title')} | José Ismael Correia`} description={t('notfound.text')} path="/404" noindex>
+<Base title={`${pt('notfound.title')} | José Ismael Correia`} description={pt('notfound.text')} path="/404" noindex>
   <section class="nf container">
     <p class="mono code">404</p>
-    <h1>{t('notfound.title')}</h1>
-    <p class="muted">{t('notfound.text')}</p>
-    <Button href="/">{t('notfound.back')}</Button>
+    <h1>{pt('notfound.title')}</h1>
+    <p class="muted">{pt('notfound.text')}</p>
+    <p class="muted" lang="en">{en('notfound.title')}. {en('notfound.text')}</p>
+    <div class="nf__actions">
+      <Button href="/">{pt('notfound.back')}</Button>
+      <Button href="/en" variant="secondary"><span lang="en">{en('notfound.back')}</span></Button>
+    </div>
   </section>
 </Base>
 
@@ -23,6 +29,12 @@ const t = useTranslations();
     min-height: 70vh;
     align-content: center;
     padding-top: var(--header-h);
+  }
+
+  .nf__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
   }
 
   .code {

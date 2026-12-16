@@ -1,10 +1,14 @@
 ---
 import SectionHeading from '../ui/SectionHeading.astro';
 import ProjectCard from '../ui/ProjectCard.astro';
-import { projects, usedCategories, categoryLabels } from '../../data/projects.ts';
+import { getProjects, usedCategories, categoryLabelsFor } from '../../data/projects.ts';
+import { langFromPath } from '../../i18n/langs.ts';
 import { useTranslations } from '../../i18n/ui.ts';
 
-const t = useTranslations();
+const lang = langFromPath(Astro.url.pathname);
+const t = useTranslations(lang);
+const projects = getProjects(lang);
+const categoryLabels = categoryLabelsFor(lang);
 const hasExtras = projects.some((p) => !p.featured);
 ---
 

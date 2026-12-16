@@ -3,11 +3,20 @@
  * (Resend e Upstash simulados por um `fetch` falso). A rota src/pages/api/contact.ts só repassa a requisição.
  *
  * Proteções: envio desligado sem configuração completa, verificação de origem, Content-Type e tamanho,
- * validação no servidor, honeypot, envio duplicado (chave de idempotência), limite por IP compartilhado
- * entre instâncias (Upstash), timeout no Resend e logs sem dados pessoais.
+ * validação no servidor, honeypot, tempo mínimo de preenchimento, envio duplicado (chave de idempotência),
+ * limite por IP e limite global diário compartilhados entre instâncias (Upstash, operações atômicas),
+ * timeout no Redis e no Resend e logs sem dados pessoais.
  */
 import { MAX_BODY_BYTES, buildEmailText, subjectLabel, validateContact, type FieldErrors } from './contact-validation.ts';
-import { RedisUnavailableError, claimIdempotencyKey, consumeRateLimit, hashClient, releaseIdempotencyKey, type RedisConfig } from './rate-limit.ts';
+import {
+  RedisUnavailableError,
+  claimIdempotencyKey,
+  consumeGlobalLimit,
+  consumeRateLimit,
+  hashClient,
+  releaseIdempotencyKey,
+  type RedisConfig,
+} from './rate-limit.ts';
 
 export interface ContactEnv {
   CONTACT_ENABLED?: string;
@@ -30,6 +39,8 @@ interface ContactConfig {
 }
 
 export const RATE_LIMIT = { limit: 5, windowSeconds: 3600 };
+/** Máximo de e-mails por dia somando todos os visitantes (o plano gratuito do Resend permite 100/dia). */
+export const GLOBAL_DAILY_LIMIT = 40;
 const IDEMPOTENCY_TTL = 600;
 const RESEND_TIMEOUT_MS = 8000;
 
@@ -46,6 +57,7 @@ type Code =
   | 'invalid'
   | 'duplicate'
   | 'rate-limited'
+  | 'global-limit'
   | 'send-failed'
   | 'method';
 
@@ -187,8 +199,8 @@ export async function handleContactPost(request: Request, env: ContactEnv, fetch
     return fail(400, 'invalid', { errors: result.errors });
   }
 
-  // Robô preencheu o campo invisível: responde como sucesso, sem enviar nada.
-  if (result.honeypot) {
+  // Robô preencheu o campo invisível ou enviou rápido demais: responde como sucesso, sem enviar nada.
+  if (result.honeypot || result.tooFast) {
     log('ignored', 200);
     return json(200, { ok: true, code: 'ignored' });
   }
@@ -206,6 +218,12 @@ export async function handleContactPost(request: Request, env: ContactEnv, fetch
       if (key) await releaseIdempotencyKey(config.redis, key, fetchImpl);
       log('rate-limited', 429, client);
       return fail(429, 'rate-limited', {}, { 'Retry-After': String(RATE_LIMIT.windowSeconds) });
+    }
+    const daily = await consumeGlobalLimit(config.redis, GLOBAL_DAILY_LIMIT, fetchImpl);
+    if (!daily.allowed) {
+      if (key) await releaseIdempotencyKey(config.redis, key, fetchImpl);
+      log('global-limit', 429, client);
+      return fail(429, 'global-limit');
     }
   } catch (error) {
     if (error instanceof RedisUnavailableError) {
@@ -231,7 +249,7 @@ export async function handleContactPost(request: Request, env: ContactEnv, fetch
         to: [config.to],
         reply_to: data.email,
         subject: `[Portfólio] ${subjectLabel(data.subject)} — ${data.name}`,
-        text: buildEmailText(data),
+        text: buildEmailText(data, result.lang),
       }),
       signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
     });
