@@ -4,8 +4,9 @@
  * Acessibilidade: a lista “Como as partes se conectam” é o equivalente em texto; em telas estreitas
  * ela substitui o desenho. As linhas “desenham” ao entrar na tela e um pulso discreto (pausável) mostra o fluxo.
  */
-import { diagrams } from '../data/diagrams.ts';
+import { getDiagram } from '../data/diagrams.ts';
 import type { DiagramId } from '../data/types.ts';
+import { langFromPath } from '../i18n/langs.ts';
 import { useTranslations } from '../i18n/ui.ts';
 
 interface Props {
@@ -13,8 +14,9 @@ interface Props {
 }
 
 const { id } = Astro.props;
-const t = useTranslations();
-const diagram = diagrams[id];
+const lang = langFromPath(Astro.url.pathname);
+const t = useTranslations(lang);
+const diagram = getDiagram(id, lang);
 
 const W = 880;
 const PAD_X = 14;
@@ -100,7 +102,7 @@ const titleId = `diagram-${id}-title`;
           <li>
             <span class="diagram__pair">
               {e.fromLabel} <span aria-hidden="true">→</span>
-              <span class="visually-hidden"> para </span> {e.toLabel}
+              <span class="visually-hidden"> {t('diagram.to')} </span> {e.toLabel}
             </span>
             <span class="diagram__why">{e.label}</span>
           </li>

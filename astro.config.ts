@@ -5,10 +5,11 @@ import sitemap from '@astrojs/sitemap';
 import vercel from '@astrojs/vercel';
 import { siteUrl } from './src/config/site.ts';
 import { securityHeaders } from './src/config/security-headers.ts';
-import { sectionSlugs } from './src/data/navigation.ts';
+import { alternatePath, nonCanonicalPaths } from './src/data/navigation.ts';
+import { hreflang, langs } from './src/i18n/langs.ts';
 
-// Endereços de seção (/sobre, /projetos...) são a própria home; /curriculo é a versão para impressão do PDF.
-const excludedPaths = new Set([...sectionSlugs.map((s) => `/${s}`), '/curriculo']);
+// Endereços de seção (/sobre, /en/about...) são a própria home; /curriculo e /en/resume são a versão para impressão dos PDFs.
+const excludedPaths = new Set(nonCanonicalPaths);
 
 /**
  * Grava os cabeçalhos de segurança no .vercel/output/config.json gerado pelo adapter
@@ -63,7 +64,18 @@ export default defineConfig({
   },
   integrations: [
     ...(siteUrl
-      ? [sitemap({ filter: (page) => !page.includes('/404') && !excludedPaths.has(new URL(page).pathname.replace(/\/$/, '')) })]
+      ? [
+          sitemap({
+            filter: (page) => !page.includes('/404') && !excludedPaths.has(new URL(page).pathname.replace(/\/$/, '')),
+            // Cada URL lista as versões nos dois idiomas (hreflang), inclusive quando o caminho muda
+            // (/projetos/legispro ↔ /en/projects/legispro).
+            serialize(item) {
+              const path = new URL(item.url).pathname.replace(/\/$/, '') || '/';
+              item.links = langs.map((lang) => ({ lang: hreflang[lang], url: new URL(alternatePath(path, lang), siteUrl!).toString() }));
+              return item;
+            },
+          }),
+        ]
       : []),
     vercelSecurityHeaders(),
   ],

@@ -1,4 +1,5 @@
 import type { Diagram, DiagramId } from './types.ts';
+import type { Lang } from '../i18n/langs.ts';
 
 /**
  * Diagramas de arquitetura simplificados (renderizados em SVG por ArchitectureDiagram.astro).
@@ -151,3 +152,170 @@ export const diagrams: Record<DiagramId, Diagram> = {
     ],
   },
 };
+
+/**
+ * Textos dos diagramas em inglês. A estrutura (colunas, ids e ligações) é a mesma do português:
+ * `columns` segue a ordem das colunas, `nodes` usa o id do nó e `edges` segue a ordem das ligações.
+ */
+const diagramsEn: Record<DiagramId, { title: string; columns: string[]; nodes: Record<string, [string, string?]>; edges: string[] }> = {
+  legispro: {
+    title: 'LegisPro architecture',
+    columns: ['Interface', 'Application', 'Domain', 'Data and integrations'],
+    nodes: {
+      painel: ['Firm dashboard', 'React · Server Components'],
+      site: ['Product website', 'Plans and sign-up'],
+      next: ['Next.js App Router', 'Route Handlers (API)'],
+      auth: ['Authentication', 'Session and permissions (RBAC)'],
+      tenant: ['Tenant context', 'Isolation per organization'],
+      regras: ['Business rules', 'Validation with Zod'],
+      db: ['PostgreSQL', 'Prisma ORM'],
+      ext: ['Integrations', 'Publications, calendar, e-mail'],
+    },
+    edges: [
+      'Pages and API calls',
+      'Plan offering read on the server',
+      'Every route requires a session and permission',
+      'Resolves the user’s organization',
+      'Every query is scoped to the organization',
+      'Persistence with Prisma',
+      'Court gazette, Google Calendar, SMTP',
+    ],
+  },
+  leadforge: {
+    title: 'LeadForge OS architecture',
+    columns: ['Channels', 'Services', 'Domain', 'Data and external'],
+    nodes: {
+      painel: ['Operations dashboard', 'Next.js · React'],
+      site: ['Company website', 'Astro'],
+      wa: ['WhatsApp', 'Customer conversations'],
+      api: ['API', 'NestJS · Next.js routes'],
+      gw: ['Messaging gateway', 'Node · Fastify · Baileys'],
+      worker: ['Prospecting worker', 'Python'],
+      crm: ['CRM and pipelines', 'Customers and opportunities'],
+      com: ['Sales', 'Proposals and billing'],
+      auto: ['Automation and AI', 'Tasks and workflows'],
+      db: ['PostgreSQL', 'Prisma ORM'],
+      hooks: ['Webhooks and APIs', 'Payments, n8n'],
+    },
+    edges: [
+      'Authenticated HTTP',
+      'Forms and checkout',
+      'WhatsApp session',
+      'Message events',
+      'Prospected leads',
+      'Business rules per domain',
+      'Sales flow',
+      'Triggers automation',
+      'Persistence',
+      'Webhook integrations',
+    ],
+  },
+  'myfamily-integracao': {
+    title: 'Inventory integration (illustrative)',
+    columns: ['ERP', 'Orchestration', 'E-commerce'],
+    nodes: {
+      bc: ['Business Central', 'Dynamics 365 · inventory'],
+      pa: ['Power Automate', 'Scheduled flows'],
+      sp: ['SharePoint', 'Mapping and logs'],
+      ps: ['PrestaShop', 'B2B and B2C channels'],
+    },
+    edges: ['Reads inventory via REST API and OData (JSON)', 'SKU and EAN mapping, validation and execution logs', 'Updates inventory in the store'],
+  },
+  'myfamily-crm': {
+    title: 'CRM migration and data quality (illustrative)',
+    columns: ['Source', 'Processing', 'Target'],
+    nodes: {
+      xls: ['CRM in spreadsheets', 'Shared Excel'],
+      pa: ['Power Automate', 'Cleanup and normalization'],
+      rules: ['Quality rules', 'Duplicates and classification'],
+      sp: ['SharePoint Lists', 'Structured CRM'],
+      logs: ['Logs and indicators', 'Traceability'],
+    },
+    edges: ['Record migration', 'Validation, normalization and duplicate detection', 'Classified leads', 'Change history'],
+  },
+  'ia-atendimento': {
+    title: 'AI customer service (illustrative)',
+    columns: ['Input', 'Triage', 'Specialists', 'Output'],
+    nodes: {
+      canal: ['Service channels', 'Incoming messages'],
+      triagem: ['Triage agent', 'B2B / B2C classification'],
+      agentes: ['Specialized agents', 'Pre-sales and support'],
+      regras: ['Business rules', 'Policies and limits'],
+      crm: ['CRM', 'Logging and assignment'],
+      humano: ['Human agent', 'Handoff'],
+    },
+    edges: [
+      'New conversation',
+      'Routes by customer profile',
+      'Checks the rules before replying',
+      'Logs the lead and assigns the conversation',
+      'Hands off when a person is needed',
+    ],
+  },
+  agentes: {
+    title: 'AI agents and automation',
+    columns: ['Input', 'Orchestration', 'Agents', 'Tools'],
+    nodes: {
+      msg: ['Messages and events', 'WhatsApp, webhooks'],
+      flow: ['Automation', 'Rules and work queues'],
+      ag: ['Specialized agents', 'One responsibility each'],
+      crm: ['CRM', 'Customer context'],
+      mcp: ['MCP tools', 'APIs and services'],
+    },
+    edges: ['Event received', 'Triggers the responsible agent', 'Reads and updates history', 'Uses tools with defined permissions'],
+  },
+  mcp: {
+    title: 'MCP infrastructure',
+    columns: ['Clients', 'MCP layer', 'Services'],
+    nodes: {
+      agents: ['AI agents', 'Assistants and automation'],
+      servers: ['MCP servers', 'Docker containers'],
+      secrets: ['Credentials', 'Centralized management'],
+      apis: ['External APIs and services'],
+    },
+    edges: ['Tool calls over the MCP protocol', 'Secrets kept outside the agents', 'Standardized integrations'],
+  },
+  website: {
+    title: 'Website architecture',
+    columns: ['Visitor', 'Delivery', 'Site', 'Contact'],
+    nodes: {
+      user: ['Browser', 'Desktop and mobile'],
+      edge: ['DNS and CDN', 'HTTPS and caching'],
+      app: ['Optimized pages', 'SEO and structured data'],
+      wa: ['WhatsApp', 'Ready-made message'],
+      form: ['Forms', 'Contact and scheduling'],
+    },
+    edges: ['Access through the domain', 'Pages served from cache', 'Contact buttons', 'Contact requests'],
+  },
+  infra: {
+    title: 'Infrastructure and deployment',
+    columns: ['Code', 'Edge', 'Server', 'Applications'],
+    nodes: {
+      gh: ['GitHub', 'Repositories'],
+      ci: ['GitHub Actions', 'Tests and build'],
+      cf: ['Cloudflare', 'DNS and protection'],
+      nginx: ['Nginx', 'Reverse proxy and TLS'],
+      apps: ['Containers', 'Docker Compose'],
+      db: ['PostgreSQL', 'Persistent volumes'],
+    },
+    edges: ['Push triggers tests and build', 'Deploys the new version', 'Filtered traffic', 'Routes to the right container', 'Persistent data'],
+  },
+};
+
+export function getDiagram(id: DiagramId, lang: Lang): Diagram {
+  const base = diagrams[id];
+  if (lang === 'pt-BR') return base;
+  const text = diagramsEn[id];
+  return {
+    ...base,
+    title: text.title,
+    columns: base.columns.map((column, c) => ({
+      title: text.columns[c] ?? column.title,
+      nodes: column.nodes.map((node) => {
+        const [label, detail] = text.nodes[node.id] ?? [node.label, node.detail];
+        return { ...node, label, detail };
+      }),
+    })),
+    edges: base.edges.map((edge, i) => ({ ...edge, label: text.edges[i] ?? edge.label })),
+  };
+}

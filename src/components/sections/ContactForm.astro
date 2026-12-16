@@ -10,9 +10,11 @@ import RotateCcw from '@lucide/astro/icons/rotate-ccw';
 import BrandIcon from '../ui/BrandIcon.astro';
 import { contact } from '../../data/contact.ts';
 import { contactSubjects, limits } from '../../lib/contact-validation.ts';
+import { langFromPath } from '../../i18n/langs.ts';
 import { useTranslations } from '../../i18n/ui.ts';
 
-const t = useTranslations();
+const lang = langFromPath(Astro.url.pathname);
+const t = useTranslations(lang);
 ---
 
 <div class="form-card">
@@ -56,7 +58,7 @@ const t = useTranslations();
       <label for="cf-subject">{t('form.subject')} <span aria-hidden="true">*</span></label>
       <select id="cf-subject" name="subject" required aria-describedby="cf-subject-error">
         <option value="">{t('form.subject.placeholder')}</option>
-        {contactSubjects.map((s) => <option value={s.value}>{s.label}</option>)}
+        {contactSubjects.map((s) => <option value={s.value}>{lang === 'en' ? s.labelEn : s.label}</option>)}
       </select>
       <p class="field__error" id="cf-subject-error" data-error-for="subject"></p>
     </div>
@@ -383,17 +385,22 @@ const t = useTranslations();
 <script>
   import {
     buildWhatsappText,
-    buildEmailText,
+    buildMailtoText,
     subjectLabel,
     validateContact,
     limits,
+    MIN_FILL_MS,
     type ContactInput,
     type FieldErrors,
   } from '../../lib/contact-validation.ts';
   import { mailtoUrl, whatsappUrl } from '../../data/contact.ts';
+  import { documentLang } from '../../i18n/langs.ts';
   import { useTranslations } from '../../i18n/ui.ts';
 
-  const t = useTranslations();
+  const lang = documentLang();
+  const t = useTranslations(lang);
+  // Momento em que a página abriu: o servidor ignora envios quase instantâneos (robôs).
+  const startedAt = Date.now();
   const DRAFT_KEY = 'contact-draft';
   const form = document.querySelector<HTMLFormElement>('[data-contact-form]');
 
@@ -510,7 +517,7 @@ const t = useTranslations();
       .catch(() => enableFallback());
 
     function validFor(channel: 'server' | 'whatsapp' | 'mail'): ContactInput | null {
-      const result = validateContact(values());
+      const result = validateContact(values(), lang);
       if (result.ok) {
         clearErrors();
         return result.data;
@@ -534,13 +541,13 @@ const t = useTranslations();
     waButton?.addEventListener('click', () => {
       const data = validFor('whatsapp');
       if (!data) return;
-      window.open(whatsappUrl(buildWhatsappText(data)), '_blank', 'noopener');
+      window.open(whatsappUrl(buildWhatsappText(data, lang)), '_blank', 'noopener');
     });
 
     mailButton?.addEventListener('click', () => {
       const data = validFor('mail');
       if (!data) return;
-      location.href = mailtoUrl(`[Portfólio] ${subjectLabel(data.subject)}`, buildEmailText(data));
+      location.href = mailtoUrl(t('form.mailSubject', { subject: subjectLabel(data.subject, lang) }), buildMailtoText(data, lang));
     });
 
     retry.addEventListener('click', () => form.requestSubmit());
@@ -555,10 +562,13 @@ const t = useTranslations();
 
       setSending(true);
       try {
+        // Uma pessoa nunca deve cair na armadilha de tempo (ex.: rascunho restaurado e envio imediato).
+        const wait = startedAt + MIN_FILL_MS + 250 - Date.now();
+        if (wait > 0) await new Promise((r) => setTimeout(r, wait));
         const res = await fetch('/api/contact', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify({ ...data, website: el('website').value, idempotencyKey }),
+          body: JSON.stringify({ ...data, website: el('website').value, idempotencyKey, lang, startedAt }),
           signal: AbortSignal.timeout(15000),
         });
         const body = (await res.json().catch(() => ({}))) as { code?: string; errors?: FieldErrors };
@@ -578,7 +588,9 @@ const t = useTranslations();
         } else if (res.status === 400 && body.errors) {
           showErrors(body.errors);
         } else if (res.status === 429) {
-          setStatus(t('form.ratelimit'), 'error');
+          // Limite atingido: as alternativas (WhatsApp e e-mail) passam a aparecer.
+          enableFallback();
+          setStatus(body.code === 'global-limit' ? t('form.busy') : t('form.ratelimit'), 'error');
         } else if (res.status === 503 && body.code === 'disabled') {
           enableFallback();
           setStatus(t('form.disabled'), 'error');

@@ -4,10 +4,13 @@ import BookOpen from '@lucide/astro/icons/book-open';
 import Languages from '@lucide/astro/icons/languages';
 import SectionHeading from '../ui/SectionHeading.astro';
 import Tag from '../ui/Tag.astro';
-import { education, courses, languages } from '../../data/education.ts';
+import { getEducation } from '../../data/education.ts';
+import { langFromPath } from '../../i18n/langs.ts';
 import { useTranslations } from '../../i18n/ui.ts';
 
-const t = useTranslations();
+const lang = langFromPath(Astro.url.pathname);
+const t = useTranslations(lang);
+const { education, courses, languages } = getEducation(lang);
 ---
 
 <section id="formacao" class="section" aria-labelledby="formacao-title">

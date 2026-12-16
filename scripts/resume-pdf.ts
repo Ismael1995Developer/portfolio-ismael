@@ -1,5 +1,5 @@
 /**
- * Gera o currículo público em PDF a partir da página /curriculo (mesmos dados do site).
+ * Gera os currículos públicos em PDF a partir de /curriculo (português) e /en/resume (inglês), com os mesmos dados do site.
  *
  * Uso: npm run build && npm run resume && npm run build
  * (o segundo build publica o PDF novo; o arquivo fica versionado em public/documents/).
@@ -11,7 +11,10 @@ import { mkdirSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 
 const PORT = 4398;
-const OUT = 'public/documents/curriculo-jose-ismael-correia.pdf';
+const jobs = [
+  { path: '/curriculo', out: 'public/documents/curriculo-jose-ismael-correia.pdf' },
+  { path: '/en/resume', out: 'public/documents/resume-jose-ismael-correia-en.pdf' },
+];
 
 const server = spawn(process.execPath, ['scripts/serve.ts'], { env: { ...process.env, PORT: String(PORT) }, stdio: ['ignore', 'pipe', 'inherit'] });
 await new Promise<void>((resolve, reject) => {
@@ -21,14 +24,17 @@ await new Promise<void>((resolve, reject) => {
 
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL ?? 'chrome' });
 try {
-  const page = await browser.newPage();
-  const res = await page.goto(`http://localhost:${PORT}/curriculo`, { waitUntil: 'networkidle' });
-  if (!res?.ok()) throw new Error(`/curriculo respondeu ${res?.status()}`);
-  await page.emulateMedia({ media: 'print', colorScheme: 'light' });
-  await page.evaluate(() => document.fonts.ready);
   mkdirSync('public/documents', { recursive: true });
-  await page.pdf({ path: OUT, format: 'A4', printBackground: true, preferCSSPageSize: true });
-  console.log(`gerado ${OUT}`);
+  for (const { path, out } of jobs) {
+    const page = await browser.newPage();
+    const res = await page.goto(`http://localhost:${PORT}${path}`, { waitUntil: 'networkidle' });
+    if (!res?.ok()) throw new Error(`${path} respondeu ${res?.status()}`);
+    await page.emulateMedia({ media: 'print', colorScheme: 'light' });
+    await page.evaluate(() => document.fonts.ready);
+    await page.pdf({ path: out, format: 'A4', printBackground: true, preferCSSPageSize: true, tagged: true, outline: true });
+    console.log(`gerado ${out}`);
+    await page.close();
+  }
 } finally {
   await browser.close();
   server.kill();

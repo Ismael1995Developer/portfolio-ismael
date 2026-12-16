@@ -5,9 +5,10 @@
  */
 import Sun from '@lucide/astro/icons/sun';
 import Moon from '@lucide/astro/icons/moon';
+import { langFromPath } from '../i18n/langs.ts';
 import { useTranslations } from '../i18n/ui.ts';
 
-const t = useTranslations();
+const t = useTranslations(langFromPath(Astro.url.pathname));
 ---
 
 <button type="button" class="theme-toggle" aria-pressed="true" data-theme-toggle>

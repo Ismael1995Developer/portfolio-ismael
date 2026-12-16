@@ -6,7 +6,7 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import ReadingProgress from '../components/ReadingProgress.astro';
 import WhatsAppFloat from '../components/WhatsAppFloat.astro';
-import { defaultLang } from '../config/site.ts';
+import { hreflang, langFromPath } from '../i18n/langs.ts';
 import { useTranslations } from '../i18n/ui.ts';
 
 interface Props {
@@ -23,11 +23,12 @@ interface Props {
 }
 
 const { bare = false, ...seoProps } = Astro.props;
-const t = useTranslations();
+const lang = langFromPath(Astro.url.pathname);
+const t = useTranslations(lang);
 ---
 
 <!doctype html>
-<html lang={defaultLang} id="top">
+<html lang={hreflang[lang]} id="top">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />

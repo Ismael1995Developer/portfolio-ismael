@@ -1,0 +1,279 @@
+---
+/**
+ * Galeria das capturas de um projeto. Cada miniatura é um link para a imagem em tamanho maior: sem JS, abre a
+ * imagem; com JS, abre um <dialog> modal nativo (Esc e o botão fecham, o foco volta para a miniatura).
+ * Só capturas reais, sem dados de clientes. Imagens sob demanda (lazy) e nada é reproduzido automaticamente.
+ */
+import { Image, getImage } from 'astro:assets';
+import X from '@lucide/astro/icons/x';
+import Maximize2 from '@lucide/astro/icons/maximize-2';
+import type { ProjectScreenshot } from '../data/types.ts';
+import { langFromPath } from '../i18n/langs.ts';
+import { useTranslations } from '../i18n/ui.ts';
+
+interface Props {
+  shots: ProjectScreenshot[];
+}
+
+const { shots } = Astro.props;
+const t = useTranslations(langFromPath(Astro.url.pathname));
+const strip = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+const pair = shots.some((s) => s.device === 'mobile') && shots.some((s) => s.device !== 'mobile');
+
+const items = await Promise.all(
+  shots.map(async (s) => {
+    const mobile = s.device === 'mobile';
+    const full = await getImage({ src: s.src, width: Math.min(s.src.width, mobile ? 780 : 1440), format: 'webp' });
+    return { ...s, mobile, full: full.src, device: mobile ? t('gallery.mobile') : t('gallery.desktop') };
+  }),
+);
+---
+
+<div class="gallery" data-gallery>
+  <ul class:list={['gallery__grid', { 'gallery__grid--pair': pair }]}>
+    {
+      items.map((s) => (
+        <li class:list={['gallery__item', { 'gallery__item--mobile': s.mobile }]}>
+          <figure>
+            <a
+              class="gallery__open"
+              href={s.full}
+              data-gallery-open
+              data-alt={s.alt}
+              data-caption={[s.device, s.caption].filter(Boolean).join(' · ')}
+              aria-label={t('gallery.open', { alt: s.alt })}
+            >
+              <Image
+                src={s.src}
+                alt=""
+                widths={s.mobile ? [240, 390, 780] : [600, 900, 1200]}
+                sizes={s.mobile ? '(min-width: 1000px) 200px, 50vw' : '(min-width: 1000px) 560px, 92vw'}
+                loading="lazy"
+                decoding="async"
+              />
+              <span class="gallery__zoom" aria-hidden="true">
+                <Maximize2 />
+              </span>
+            </a>
+            <figcaption>
+              <span class="mono">{s.device}</span>
+              {s.caption && <span>{s.caption}</span>}
+              {s.url && (
+                <a href={s.url} target="_blank" rel="noopener noreferrer">
+                  {strip(s.url)}
+                  <span class="visually-hidden">{t('external')}</span>
+                </a>
+              )}
+            </figcaption>
+          </figure>
+        </li>
+      ))
+    }
+  </ul>
+
+  <dialog class="lightbox" data-lightbox aria-labelledby="lightbox-caption">
+    <form method="dialog" class="lightbox__bar">
+      <p id="lightbox-caption" class="lightbox__caption" data-lightbox-caption></p>
+      <button type="submit" class="lightbox__close" data-lightbox-close>
+        <X aria-hidden="true" />
+        <span class="visually-hidden">{t('gallery.close')}</span>
+      </button>
+    </form>
+    <img class="lightbox__img" data-lightbox-img alt="" decoding="async" />
+  </dialog>
+</div>
+
+<style>
+  .gallery__grid {
+    list-style: none;
+    display: grid;
+    gap: var(--space-5);
+    align-items: end;
+  }
+
+  @media (min-width: 700px) {
+    .gallery__grid--pair {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+    }
+  }
+
+  .gallery__item figure {
+    margin: 0;
+  }
+
+  .gallery__item--mobile {
+    width: min(100%, 240px);
+    justify-self: center;
+  }
+
+  .gallery__open {
+    position: relative;
+    display: block;
+    border-radius: var(--radius);
+    cursor: zoom-in;
+  }
+
+  .gallery__open :global(img) {
+    width: 100%;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius);
+    box-shadow: var(--elev-2);
+    transition: transform var(--dur-comp) var(--ease);
+  }
+
+  .gallery__item--mobile .gallery__open :global(img) {
+    border-radius: 22px;
+    border-width: 6px;
+    border-color: var(--color-surface-2);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .gallery__open:hover :global(img) {
+      transform: translateY(-2px);
+    }
+  }
+
+  .gallery__zoom {
+    position: absolute;
+    right: 0.6rem;
+    top: 0.6rem;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--color-bg-elevated) 88%, transparent);
+    color: var(--color-text);
+    box-shadow: var(--elev-1);
+    opacity: 0.85;
+  }
+
+  .gallery__zoom :global(svg) {
+    width: 16px;
+    height: 16px;
+  }
+
+  figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    margin-top: var(--space-2);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+
+  figcaption .mono {
+    font-size: var(--text-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  figcaption a {
+    color: var(--color-primary-text);
+  }
+
+  /* ---------- visualização ampliada ---------- */
+  .lightbox {
+    width: min(96vw, 1440px);
+    max-width: none;
+    max-height: 94dvh;
+    padding: 0;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-lg);
+    background: var(--color-bg-elevated);
+    color: var(--color-text);
+    overflow: hidden;
+  }
+
+  .lightbox[open] {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .lightbox::backdrop {
+    background: rgb(2 6 23 / 0.78);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .lightbox[open] {
+      animation: lightbox-in var(--dur-comp) var(--ease);
+    }
+  }
+
+  @keyframes lightbox-in {
+    from {
+      opacity: 0;
+      transform: scale(0.98);
+    }
+  }
+
+  .lightbox__bar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .lightbox__caption {
+    flex: 1;
+    font-size: var(--text-sm);
+    color: var(--color-text-soft);
+  }
+
+  .lightbox__close {
+    display: grid;
+    place-items: center;
+    width: var(--touch);
+    height: var(--touch);
+    border: 1px solid var(--color-border-strong);
+    border-radius: 12px;
+    background: transparent;
+    color: var(--color-text);
+    cursor: pointer;
+  }
+
+  .lightbox__close :global(svg) {
+    width: 20px;
+    height: 20px;
+  }
+
+  .lightbox__img {
+    width: 100%;
+    height: 100%;
+    max-height: calc(94dvh - 62px);
+    object-fit: contain;
+    background: var(--color-surface-2);
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-gallery]').forEach((gallery) => {
+    const dialog = gallery.querySelector<HTMLDialogElement>('[data-lightbox]');
+    const img = gallery.querySelector<HTMLImageElement>('[data-lightbox-img]');
+    const caption = gallery.querySelector<HTMLElement>('[data-lightbox-caption]');
+    if (!dialog || !img || !caption || typeof dialog.showModal !== 'function') return;
+    let opener: HTMLElement | null = null;
+
+    gallery.querySelectorAll<HTMLAnchorElement>('[data-gallery-open]').forEach((link) => {
+      link.addEventListener('click', (e) => {
+        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        opener = link;
+        img.src = link.href;
+        img.alt = link.dataset.alt ?? '';
+        caption.textContent = link.dataset.caption ?? '';
+        dialog.showModal();
+      });
+    });
+
+    // Clique fora da imagem (no fundo) fecha.
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) dialog.close();
+    });
+    dialog.addEventListener('close', () => {
+      img.removeAttribute('src');
+      opener?.focus();
+    });
+  });
+</script>

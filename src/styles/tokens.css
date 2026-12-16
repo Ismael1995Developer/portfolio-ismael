@@ -61,7 +61,7 @@
   --code-string: light-dark(#047857, #86efac);
 
   /* ---------- Tipografia (Geist + JetBrains Mono) ---------- */
-  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Geist Variable', 'Geist Fallback', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
   --text-xs: 0.78rem;
   --text-sm: 0.875rem;

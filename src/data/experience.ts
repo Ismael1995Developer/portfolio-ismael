@@ -1,4 +1,5 @@
 import type { Experience } from './types.ts';
+import type { Lang } from '../i18n/langs.ts';
 
 /** Linha do tempo profissional, da mais recente para a mais antiga. Datas em ISO (AAAA-MM). Fonte: currículo. */
 export const experience: Experience[] = [
@@ -50,3 +51,57 @@ export const entrepreneurship = {
     'Em paralelo à atuação corporativa, desenvolvo produtos próprios e soluções digitais: plataformas SaaS, automações com inteligência artificial, websites e a infraestrutura que os publica.',
   products: ['LegisPro', 'LeadForge OS', 'Agentes de IA', 'Websites'],
 };
+
+const experienceEn: Experience[] = [
+  {
+    ...experience[0],
+    role: 'Systems Analyst',
+    period: { ...experience[0].period, label: 'Oct 2025 — present' },
+    summary: 'Enterprise systems integration, process automation, data quality and AI-assisted customer service.',
+    activities: [
+      'Build automations and internal solutions with Power Automate, Power Apps and SharePoint Lists for sales, maintenance, logistics and data control processes.',
+      'Led the migration and cleanup of an Excel-based CRM with more than 7,000 records: normalization, validation, lead classification, traceability and logs.',
+      'Implemented inventory sync between Dynamics 365 Business Central, SharePoint and PrestaShop using REST APIs, OData, JSON and SKU/EAN mapping for about 1,800 products.',
+      'Administer and optimize PrestaShop and Bling ERP: catalog standardization, inventory, pricing, orders and data consistency across channels.',
+      'Implement AI-assisted customer service flows integrated with the CRM.',
+      'Monitor B2B and B2C websites and enterprise systems: performance, availability, incidents and improvement opportunities.',
+    ],
+  },
+  {
+    ...experience[1],
+    role: 'Electronics Technician',
+    period: { ...experience[1].period, label: 'Dec 2020 — Apr 2025' },
+    summary: 'Integrated electronic systems, networking and on-site troubleshooting.',
+    activities: [
+      'Installation, configuration and maintenance of integrated electronic systems.',
+      'Troubleshooting of network, connectivity and TCP/IP communication issues.',
+      'Technical support, incident analysis and documentation of interventions.',
+    ],
+  },
+  {
+    ...experience[2],
+    role: 'Junior Advanced Service Technician',
+    summary: 'Troubleshooting of highly complex electromechanical systems.',
+    activities: [
+      'Diagnosed and resolved failures in highly complex electromechanical systems.',
+      'Reconfigured equipment and performed technical analysis in critical environments.',
+      'Wrote technical reports and worked with multidisciplinary teams to ensure operational continuity.',
+    ],
+  },
+];
+
+const entrepreneurshipEn: typeof entrepreneurship = {
+  ...entrepreneurship,
+  role: 'Independent work · SaaS products, systems and automation',
+  description:
+    'Alongside my corporate role, I build my own products and digital solutions: SaaS platforms, AI-powered automation, websites and the infrastructure that runs them.',
+  products: ['LegisPro', 'LeadForge OS', 'AI agents', 'Websites'],
+};
+
+export function getExperience(lang: Lang): Experience[] {
+  return lang === 'en' ? experienceEn : experience;
+}
+
+export function getEntrepreneurship(lang: Lang): typeof entrepreneurship {
+  return lang === 'en' ? entrepreneurshipEn : entrepreneurship;
+}

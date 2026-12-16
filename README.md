@@ -1,7 +1,7 @@
 # Portfólio: José Ismael Correia
 
-Portfólio profissional de **José Ismael Correia**, Desenvolvedor Full Stack e Analista de Sistemas em Caxias do Sul/RS.
-Site rápido e acessível, feito para recrutadores, gestores de tecnologia e empresas.
+Portfólio profissional de **José Ismael Correia** (marca IsmaelCode), Desenvolvedor Full Stack e Analista de Sistemas em Caxias do Sul/RS.
+Site rápido, acessível e bilíngue (português e inglês), feito para recrutadores, gestores de tecnologia e empresas.
 
 ## Stack
 
@@ -19,41 +19,49 @@ Site rápido e acessível, feito para recrutadores, gestores de tecnologia e emp
 ```
 src/
   config/
-    site.ts               idioma, URL pública, indexação, título e descrição de SEO
+    site.ts               URL pública, indexação, título e descrição de SEO por idioma
     security-headers.ts   cabeçalhos HTTP de segurança (aplicados na Vercel)
   data/                   todo o conteúdo profissional, tipado (types.ts)
-    profile.ts            nome, hero, “Sobre mim” (trajetória e diferenciais), disponibilidade, fotos
+    profile.ts            nome, hero, “Sobre mim”, disponibilidade, fotos (PT e EN; getProfile(lang))
     skills.ts             competências por área (prática x estudo) e estudos em andamento
-    projects.ts           12 projetos e estudos de caso (contexto, funcionalidades, desafios…)
+    projects.ts           12 projetos e estudos de caso, em português (getProjects(lang))
+    projects.en.ts        textos em inglês dos 12 projetos
+    engineering.ts        “Decisões de engenharia” e trechos reais de código (LegisPro, LeadForge, integrações)
+    metrics.ts            números da faixa logo abaixo do hero
     diagrams.ts           diagramas de arquitetura dos estudos de caso
     experience.ts         linha do tempo e LeadForge Digital
     education.ts          formação, cursos e idiomas
     process.ts            “Como eu trabalho” (7 etapas)
-    contact.ts            canais (liga/desliga), mensagem do WhatsApp, currículo
-    resume.ts             recorte do conteúdo usado no currículo em PDF
-    navigation.ts         itens do menu
-  i18n/ui.ts              textos fixos da interface
+    contact.ts            canais (liga/desliga), mensagem do WhatsApp, currículos
+    resume.ts             recorte do conteúdo usado nos currículos em PDF
+    navigation.ts         menu e rotas de cada idioma (alternatePath liga PT ↔ EN)
+  i18n/
+    langs.ts              idiomas, prefixos de URL, hreflang, langFromPath
+    ui.ts                 textos fixos da interface (pt e en)
+    terms.ts              tradução de nomes de tecnologias e áreas
   lib/
     contact-validation.ts validação do formulário (navegador e servidor)
     rate-limit.ts         limite de envios e duplicidade (Upstash Redis, via REST)
     contact-handler.ts    lógica do endpoint /api/contact (testável sem rede)
   components/
     ui/                   Button, Tag, SectionHeading, Photo, ProjectCard, BrandIcon
-    sections/             Hero, About, Projects, Skills, HowIWork, Experience, Education, Contact, ContactForm
+    sections/             Hero, Metrics, About, Projects, Skills, HowIWork, Experience, Education, Contact, ContactForm
+    CaseStudy, Gallery, ResumeDoc   estudo de caso, galeria com ampliação e currículo (usados nos dois idiomas)
     Header, Footer, SeoHead, ReadingProgress, ThemeToggle, MotionToggle, WhatsAppFloat, ArchitectureDiagram
   layouts/Base.astro      HTML base, tema sem flash, SEO, entrada das seções
   pages/
     index.astro           página única com as seções (e /sobre, /projetos… com o mesmo conteúdo)
     projetos/[slug].astro um estudo de caso estático por projeto
     curriculo.astro       versão de impressão do currículo (noindex; origem do PDF)
+    en/                   versão em inglês: /en, /en/about…, /en/projects/<slug>, /en/resume
     api/contact.ts        única rota dinâmica (formulário)
     404.astro, robots.txt.ts
   styles/tokens.css       tokens de design (cores dos dois temas, espaço, raios, elevação, movimento)
   styles/global.css       base, utilitários e sistema de animação
-public/documents/         currículo em PDF
+public/documents/         currículos em PDF (português e inglês)
 scripts/
   serve.ts                servidor local que imita a Vercel (rotas, cabeçalhos e a função)
-  resume-pdf.ts           gera o PDF do currículo a partir de /curriculo
+  resume-pdf.ts           gera os PDFs a partir de /curriculo e /en/resume
   screenshots.ts          capturas desktop e celular dos sites publicados
   placeholders.ts         capas abstratas para projetos sem site público (nunca sobrescreve)
   og-image.ts             imagem de compartilhamento
@@ -62,6 +70,15 @@ e2e/                      testes no navegador (Playwright + axe), de 320 a 1920 
 ```
 
 Os componentes só leem os arquivos de `src/data/`. Para mudar o conteúdo não é preciso mexer no layout.
+
+## Idiomas (português e inglês)
+
+- O português fica na raiz (`/`, `/sobre`, `/projetos/legispro`) e o inglês em `/en` (`/en`, `/en/about`, `/en/projects/legispro`).
+- O idioma vem da URL (`langFromPath`). Os scripts do navegador leem `<html lang>`. Não há detecção automática nem redirecionamento: o visitante escolhe no botão PT/EN do cabeçalho, que mantém a página e a seção em que ele está.
+- Os ids das seções são os mesmos nos dois idiomas; só os caminhos mudam (`src/data/navigation.ts`).
+- SEO: cada página tem `canonical`, `hreflang` (pt-BR, en e x-default) e `og:locale`; o sitemap traz as alternativas de idioma.
+- **Para mudar um texto:** a interface fica em `src/i18n/ui.ts` (as chaves `pt` e `en` precisam ter as mesmas entradas, o TypeScript acusa a falta). O conteúdo fica nos arquivos de `src/data/`, com a versão em inglês ao lado (ou em `projects.en.ts`).
+- O formulário responde no idioma da página. O e-mail recebido continua em português e informa o idioma de quem escreveu.
 
 ## Instalação e execução local
 
@@ -95,7 +112,8 @@ O E2E usa o Google Chrome instalado na máquina (`channel: 'chrome'`). Em CI, ro
 ## Animações
 
 - **Entrada das seções:** `data-reveal` com escalonamento via `data-i`, controlada por um IntersectionObserver em `Base.astro`. O estado oculto só vale com a classe `reveal-ready`: se o JavaScript falhar, nada fica invisível.
-- **Animações contínuas** (brilho do hero, borda da foto, pulsos dos diagramas): têm a classe `ambient` e param com o botão “Pausar animações”. A escolha fica salva.
+- **Animações contínuas** (brilho do hero, pulsos dos diagramas): têm a classe `ambient` e param com o botão “Pausar animações”. A escolha fica salva.
+- **Números da faixa de métricas:** contam de 0 até o valor quando aparecem na tela. Com movimento reduzido ou animações pausadas, o valor aparece direto. O valor final já vem no HTML (funciona sem JavaScript) e o leitor de tela recebe a frase completa.
 - **Movimento reduzido:** com `prefers-reduced-motion: reduce`, tudo fica estático e o botão de pausa some.
 - **Navegação entre páginas:** usa View Transitions só onde o navegador tem suporte.
 - **Ajustes:** durações e easing ficam nos tokens `--dur-*`, `--ease`, `--shift` e `--stagger`.
@@ -114,9 +132,11 @@ Ele nunca simula sucesso.
 - aceita só POST com JSON de até 10 KB;
 - verifica a origem;
 - valida no servidor;
-- honeypot contra robôs;
+- honeypot e tempo mínimo de preenchimento (3 s) contra robôs: nos dois casos a resposta é 200, sem envio;
 - chave de idempotência (409 para duplicidade);
 - 5 envios por hora por IP, compartilhados entre instâncias (o IP vira um hash HMAC e expira em 1 hora);
+- limite global de 40 envios por dia (`GLOBAL_DAILY_LIMIT` em `src/lib/contact-handler.ts`), para conter abuso distribuído e o custo do Resend. Ao atingir, responde 429 e o formulário oferece WhatsApp e e-mail;
+- contadores atômicos no Redis (`MULTI/EXEC`: a chave nunca fica sem expiração);
 - falha fechada se o Redis estiver fora do ar (503);
 - timeout de 8 s no Resend (502 em caso de falha, liberando nova tentativa);
 - logs só com código e status.
@@ -154,18 +174,31 @@ Modelo das variáveis: `.env.example`. Nunca coloque valores reais no repositór
 - Os cabeçalhos de segurança vão para `.vercel/output/config.json` pela integração em `astro.config.ts`. Motivo: na Build Output API, a Vercel ignora `headers` do `vercel.json`.
 - O redirecionamento 301 de `/projetos/websites` para `/projetos` fica em `redirects`, no `astro.config.ts`.
 
-1. Cada push na `main` publica em produção; cada pull request ganha uma prévia.
+1. Cada push na `main` publica em produção; cada pull request ganha uma prévia (protegida por Vercel Authentication).
 2. Prévias (`VERCEL_ENV=preview`) e builds locais saem com `noindex`. Só a produção é indexável.
 3. Quando o domínio `ismaelcode.dev.br` estiver ativo:
    - adicione-o em **Settings → Domains**;
    - crie `SITE_URL=https://ismaelcode.dev.br`;
-   - faça um novo deploy.
+   - faça um novo deploy. Canonical, hreflang, Open Graph, JSON-LD, sitemap e robots passam a usar o domínio;
+   - configure o endereço antigo (`*.vercel.app`) para redirecionar ao domínio, em **Settings → Domains**.
+
+### Analytics (avaliação, não ativado)
+
+Vercel Web Analytics e Speed Insights não usam cookies e não pedem banner. Mesmo assim, **não estão ativados**: dependem de autorização do proprietário e, no plano Hobby, têm cota mensal de eventos.
+Se forem ativados:
+- habilite em **Vercel → Analytics / Speed Insights** e adicione `@vercel/analytics` e `@vercel/speed-insights` (componentes Astro);
+- confira a CSP (`astro.config.ts`): em produção os scripts vêm de `/_vercel/insights` e `/_vercel/speed-insights`, na mesma origem; teste na prévia antes de publicar;
+- **nunca** envie eventos personalizados com conteúdo do formulário, nome, e-mail ou telefone; no máximo o nome do evento (ex.: `contato_whatsapp`).
 
 ## Currículo em PDF
 
-O PDF (`public/documents/curriculo-jose-ismael-correia.pdf`) é gerado a partir da página `/curriculo`, que lê os mesmos dados do site.
+Há dois PDFs, gerados a partir das páginas `/curriculo` e `/en/resume`, que leem os mesmos dados do site:
+- `public/documents/curriculo-jose-ismael-correia.pdf` (português);
+- `public/documents/resume-jose-ismael-correia-en.pdf` (inglês).
 
-**Depois de mudar experiência, formação, competências ou projetos, regere o PDF:**
+Os dois têm no máximo 2 páginas, texto selecionável, links clicáveis e estrutura marcada (tagged PDF), para leitura por ATS.
+
+**Depois de mudar experiência, formação, competências ou projetos, regere os PDFs:**
 
 ```bash
 npm run build && npm run resume && npm run build
@@ -178,7 +211,7 @@ O currículo público traz só a cidade, o e-mail e o WhatsApp. Não inclua CPF,
 As fotos ficam em `src/assets/images/profile/` (retrato 4:5, pelo menos 960×1200 px):
 - `hero.webp`: topo da página e imagem de compartilhamento;
 - `about.webp`: seção “Sobre mim”;
-- `professional.webp`: hoje fora do layout, mantida para uso futuro.
+- `professional.webp`: hoje fora do layout, mantida para uso futuro (testada na seção de contato, deixava o painel mais alto que o formulário).
 
 1. Substitua o arquivo mantendo o nome. Para JPG ou PNG, mude a extensão no import de `src/data/profile.ts`.
 2. Atualize o `alt` em `src/data/profile.ts`. Em fotos produzidas com IA, descreva a pessoa, sem afirmar que o cenário é o local de trabalho real.
@@ -207,15 +240,18 @@ O grupo `estudos` (`study: true`) lista temas de estudo, que não são apresenta
      - Se o site estiver fora do ar, a captura anterior é mantida.
    - **Sem site público:** inclua o slug em `covers` de `scripts/placeholders.ts` e rode `npm run placeholders`.
 4. `results` só com números comprovados e autorizados. Nunca publique dados de clientes, prompts proprietários, IDs internos ou credenciais.
-5. A página `/projetos/<slug>` é gerada automaticamente, com navegação para o anterior e o próximo.
+5. Inglês: acrescente os textos do projeto em `src/data/projects.en.ts`.
+6. As páginas `/projetos/<slug>` e `/en/projects/<slug>` são geradas automaticamente, com navegação para o anterior e o próximo.
+7. Galeria: quando o projeto tem mais de uma captura (`screenshots`), o estudo de caso mostra a galeria com ampliação. Use só capturas reais de telas públicas, sem dados de clientes. Vídeos, se um dia entrarem, devem carregar sob demanda e nunca tocar sozinhos.
+8. Decisões de engenharia: ficam em `src/data/engineering.ts`. Trechos de código só de repositórios do proprietário, curtos, com link para o arquivo de origem e sem segredos, endereços internos ou código de clientes.
 
 ## Como alterar informações de contato
 
 Edite `src/data/contact.ts`. Cada canal tem `enabled`; os desligados não aparecem em lugar nenhum:
 - `email.address`;
-- `whatsapp.number` (só dígitos, com DDI e DDD) e `whatsapp.message` (texto inicial da conversa);
+- `whatsapp.number` (só dígitos, com DDI e DDD); o texto inicial da conversa, em cada idioma, fica em `whatsappMessage()`;
 - `linkedin`, `github`, `instagram` (desligado por padrão);
-- `resume.path`.
+- currículos: `resumePath(lang)`.
 
 O selo “Aberto a oportunidades” é controlado por `availability` em `src/data/profile.ts`.
 
@@ -230,6 +266,7 @@ O selo “Aberto a oportunidades” é controlado por `availability` em `src/dat
 - **Reverter o código:** `git revert -m 1 <commit do merge>` na `main` e push; a Vercel publica a versão anterior.
 - **Reverter só a publicação, na hora:** Vercel → Deployments → deploy anterior → **Promote to Production** (Instant Rollback).
 - **Formulário com problema:** defina `CONTACT_ENABLED=false` e faça redeploy. O site volta a oferecer WhatsApp e e-mail.
+- **Versão em inglês:** removê-la isolada não é recomendado (links hreflang e sitemap apontam para ela). Prefira reverter o merge inteiro.
 
 ## Licença
 

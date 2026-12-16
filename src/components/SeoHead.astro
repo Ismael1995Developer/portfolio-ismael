@@ -1,14 +1,17 @@
 ---
 import { getImage } from 'astro:assets';
-import { seo, siteUrl, isIndexable, defaultLang } from '../config/site.ts';
-import { profile } from '../data/profile.ts';
+import { seo, siteUrl, isIndexable } from '../config/site.ts';
+import { getProfile } from '../data/profile.ts';
 import { contact, sameAs } from '../data/contact.ts';
-import { education } from '../data/education.ts';
-import { skillGroups } from '../data/skills.ts';
+import { getEducation } from '../data/education.ts';
+import { getSkillGroups } from '../data/skills.ts';
+import { alternatePath, homePath } from '../data/navigation.ts';
+import { hreflang, langFromPath, langs, ogLocale } from '../i18n/langs.ts';
 
 interface Props {
   title?: string;
   description?: string;
+  /** Caminho canônico da página (no idioma dela). */
   path?: string;
   type?: 'website' | 'article';
   noindex?: boolean;
@@ -18,17 +21,33 @@ interface Props {
   jsonLd?: Record<string, unknown>;
 }
 
-const { title = seo.title, description = seo.description, path = '/', type = 'website', noindex = false, schema = false, jsonLd } = Astro.props;
+const lang = langFromPath(Astro.url.pathname);
+const profile = getProfile(lang);
+const {
+  title = seo[lang].title,
+  description = seo[lang].description,
+  path = homePath(lang),
+  type = 'website',
+  noindex = false,
+  schema = false,
+  jsonLd,
+} = Astro.props;
 
 // Sem URL pública conhecida: nada de canonical/OG absolutos. Fora da produção (prévias da Vercel): noindex.
-const canonical = siteUrl ? new URL(path, siteUrl).toString() : null;
-const ogImage = siteUrl ? new URL(seo.ogImage, siteUrl).toString() : null;
+const abs = (p: string) => (siteUrl ? new URL(p, siteUrl).toString() : null);
+const canonical = abs(path);
+const ogImage = abs(seo.ogImage);
 const robots = !noindex && isIndexable ? 'index, follow, max-image-preview:large' : 'noindex, nofollow';
+// Versões da mesma página em cada idioma (hreflang). x-default aponta para o português.
+const alternates = siteUrl && !noindex ? langs.map((l) => ({ hreflang: hreflang[l], href: abs(alternatePath(path, l))! })) : [];
+const xDefault = alternates.find((a) => a.hreflang === hreflang['pt-BR'])?.href;
+const home = `${siteUrl}${homePath(lang) === '/' ? '/' : homePath(lang)}`;
 // Foto real (quando houver) para o Person do Schema.org.
 const personPhoto =
   schema && siteUrl && !profile.photos.hero.isPlaceholder
     ? new URL((await getImage({ src: profile.photos.hero.src, width: 600, format: 'jpeg' })).src, siteUrl).toString()
     : null;
+const { education } = getEducation(lang);
 const graph =
   schema && siteUrl
     ? {
@@ -38,9 +57,10 @@ const graph =
             '@type': 'Person',
             '@id': `${siteUrl}/#person`,
             name: profile.name,
+            alternateName: profile.brand,
             jobTitle: profile.role,
             description,
-            url: `${siteUrl}/`,
+            url: home,
             ...(personPhoto ? { image: personPhoto } : {}),
             ...(contact.email.enabled ? { email: `mailto:${contact.email.address}` } : {}),
             address: {
@@ -58,7 +78,8 @@ const graph =
               name: profile.current.role,
               occupationLocation: { '@type': 'City', name: profile.location.city },
             },
-            knowsAbout: skillGroups.flatMap((g) => g.skills.filter((s) => s.level === 'pratica').map((s) => s.name)),
+            knowsAbout: getSkillGroups(lang).flatMap((g) => g.skills.filter((s) => s.level === 'pratica').map((s) => s.name)),
+            knowsLanguage: ['pt-BR', 'en'],
             sameAs,
           },
           {
@@ -67,7 +88,7 @@ const graph =
             url: `${siteUrl}/`,
             name: profile.name,
             description,
-            inLanguage: defaultLang,
+            inLanguage: hreflang[lang],
             author: { '@id': `${siteUrl}/#person` },
             publisher: { '@id': `${siteUrl}/#person` },
           },
@@ -81,9 +102,12 @@ const graph =
 <meta name="robots" content={robots} />
 <meta name="author" content={profile.name} />
 {canonical && <link rel="canonical" href={canonical} />}
+{alternates.map((a) => <link rel="alternate" hreflang={a.hreflang} href={a.href} />)}
+{xDefault && <link rel="alternate" hreflang="x-default" href={xDefault} />}
 
 <meta property="og:type" content={type} />
-<meta property="og:locale" content="pt_BR" />
+<meta property="og:locale" content={ogLocale[lang]} />
+{langs.filter((l) => l !== lang).map((l) => <meta property="og:locale:alternate" content={ogLocale[l]} />)}
 <meta property="og:site_name" content={profile.name} />
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
@@ -91,7 +115,7 @@ const graph =
 {ogImage && <meta property="og:image" content={ogImage} />}
 {ogImage && <meta property="og:image:width" content="1200" />}
 {ogImage && <meta property="og:image:height" content="630" />}
-{ogImage && <meta property="og:image:alt" content={seo.ogImageAlt} />}
+{ogImage && <meta property="og:image:alt" content={seo[lang].ogImageAlt} />}
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content={title} />
 <meta name="twitter:description" content={description} />

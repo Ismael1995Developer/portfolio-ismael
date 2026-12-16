@@ -3,8 +3,10 @@
  * Dados profissionais ficam em `src/data/`.
  */
 
-/** Idioma padrão. Para uma futura versão em inglês, ver `src/i18n/ui.ts`. */
-export const defaultLang = 'pt-BR' as const;
+import type { Lang } from '../i18n/langs.ts';
+
+/** Idiomas e rotas: `src/i18n/langs.ts` e `src/data/navigation.ts`. */
+export { defaultLang } from '../i18n/langs.ts';
 
 /** Domínio definitivo. Fica `null` até o domínio estar ativo; então basta definir SITE_URL na Vercel. */
 const configuredDomain: string | null = null;
@@ -31,12 +33,21 @@ export const isIndexable: boolean = !!siteUrl && (!process.env.VERCEL_ENV || pro
 /** Endereço do portfólio impresso no currículo em PDF (domínio definitivo quando houver; senão, o da Vercel). */
 export const portfolioUrl: string = siteUrl ?? 'https://portfolio-ismael-blush.vercel.app';
 
-export const seo = {
-  title: 'José Ismael Correia | Desenvolvedor Full Stack & Analista de Sistemas',
-  description:
-    'José Ismael Correia, desenvolvedor Full Stack e analista de sistemas em Caxias do Sul (RS): produtos SaaS, integração de sistemas corporativos, automação e inteligência artificial.',
+/** Título e descrição padrão de cada idioma (página inicial). A imagem de compartilhamento é a mesma. */
+export const seo: Record<Lang, { title: string; description: string; ogImageAlt: string }> & { ogImage: string } = {
   ogImage: '/og-image.png',
-  ogImageAlt: 'José Ismael Correia — Desenvolvedor Full Stack & Analista de Sistemas',
+  'pt-BR': {
+    title: 'José Ismael Correia | Desenvolvedor Full Stack & Analista de Sistemas',
+    description:
+      'José Ismael Correia, desenvolvedor Full Stack e analista de sistemas em Caxias do Sul (RS): TypeScript, React, Next.js, NestJS e PostgreSQL, integração de sistemas, automação e IA.',
+    ogImageAlt: 'José Ismael Correia — Desenvolvedor Full Stack & Analista de Sistemas',
+  },
+  en: {
+    title: 'José Ismael Correia | Full Stack Developer & Systems Analyst',
+    description:
+      'José Ismael Correia, Full Stack developer and systems analyst based in Brazil: TypeScript, React, Next.js, NestJS and PostgreSQL, systems integration, automation and AI.',
+    ogImageAlt: 'José Ismael Correia — Full Stack Developer & Systems Analyst',
+  },
 };
 
 function normalizeUrl(value: string | null | undefined): string | null {

@@ -5,11 +5,15 @@ import Rocket from '@lucide/astro/icons/rocket';
 import GraduationCap from '@lucide/astro/icons/graduation-cap';
 import SectionHeading from '../ui/SectionHeading.astro';
 import Photo from '../ui/Photo.astro';
-import { profile } from '../../data/profile.ts';
-import { education } from '../../data/education.ts';
+import { getProfile } from '../../data/profile.ts';
+import { getEducation } from '../../data/education.ts';
+import { langFromPath } from '../../i18n/langs.ts';
 import { useTranslations } from '../../i18n/ui.ts';
 
-const t = useTranslations();
+const lang = langFromPath(Astro.url.pathname);
+const t = useTranslations(lang);
+const profile = getProfile(lang);
+const { education } = getEducation(lang);
 const degrees = education.filter((e) => e.kind === 'concluida').map((e) => e.title);
 const ongoing = education.filter((e) => e.kind === 'andamento').map((e) => e.title);
 const { journey, strengths } = profile.about;
@@ -68,7 +72,7 @@ const { journey, strengths } = profile.about;
           </div>
           <div class="fact">
             <dt><BriefcaseBusiness aria-hidden="true" />{t('about.fact.current')}</dt>
-            <dd>{profile.current.role} na {profile.current.company}</dd>
+            <dd>{t('hero.at', { role: profile.current.role, company: profile.current.company })}</dd>
           </div>
           <div class="fact">
             <dt><Rocket aria-hidden="true" />{t('about.fact.parallel')}</dt>

@@ -2,18 +2,24 @@
 import Menu from '@lucide/astro/icons/menu';
 import X from '@lucide/astro/icons/x';
 import FileDown from '@lucide/astro/icons/file-down';
-import { navigation, sectionPath } from '../data/navigation.ts';
+import Globe from '@lucide/astro/icons/globe';
+import { alternatePath, getNavigation, homePath, sectionPath } from '../data/navigation.ts';
 import ThemeToggle from './ThemeToggle.astro';
-import { contact } from '../data/contact.ts';
-import { profile } from '../data/profile.ts';
+import { contact, resumePath } from '../data/contact.ts';
+import { getProfile } from '../data/profile.ts';
+import { hreflang, langFromPath, langShort } from '../i18n/langs.ts';
 import { useTranslations } from '../i18n/ui.ts';
 
-const t = useTranslations();
+const lang = langFromPath(Astro.url.pathname);
+const other = lang === 'en' ? 'pt-BR' : 'en';
+const t = useTranslations(lang);
+const profile = getProfile(lang);
+const navigation = getNavigation(lang);
 ---
 
 <header class="site-header" data-header>
   <div class="container site-header__inner">
-    <a class="brand" href="/">
+    <a class="brand" href={homePath(lang)}>
       <span class="brand__mark mono" aria-hidden="true">{profile.initials}</span>
       <span class="brand__text">
         <span class="brand__name">{profile.name}</span>
@@ -22,6 +28,17 @@ const t = useTranslations();
     </a>
 
     <div class="site-header__tools">
+      <a
+        class="lang-switch"
+        href={alternatePath(Astro.url.pathname, other)}
+        hreflang={hreflang[other]}
+        data-lang-switch
+        data-target-lang={other}
+      >
+        <Globe aria-hidden="true" />
+        <span aria-hidden="true">{langShort[other]}</span>
+        <span class="visually-hidden" lang={hreflang[other]}>{t('lang.switch')}</span>
+      </a>
       <ThemeToggle />
     </div>
 
@@ -44,7 +61,7 @@ const t = useTranslations();
         {
           navigation.map((item) => (
             <li>
-              <a class="site-nav__link" href={sectionPath(item.id)} data-nav-link={item.id}>
+              <a class="site-nav__link" href={item.path} data-nav-link={item.id}>
                 {item.label}
               </a>
             </li>
@@ -54,14 +71,14 @@ const t = useTranslations();
       <div class="site-nav__actions">
         {
           contact.resume.enabled && (
-            <a class="resume-link" href={contact.resume.path} download>
+            <a class="resume-link" href={resumePath(lang)} download>
               <FileDown aria-hidden="true" />
               {t('cta.resume')}
               <span class="visually-hidden"> (PDF)</span>
             </a>
           )
         }
-        <a class="nav-cta" href={sectionPath('contato')}>{t('cta.contact')}</a>
+        <a class="nav-cta" href={sectionPath('contato', lang)}>{t('cta.contact')}</a>
       </div>
     </nav>
   </div>
@@ -98,6 +115,40 @@ const t = useTranslations();
     margin-left: auto;
     display: flex;
     align-items: center;
+    gap: var(--space-2);
+  }
+
+  /* Seletor de idioma: leva à mesma página no outro idioma (funciona sem JS). */
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    min-width: var(--touch);
+    height: var(--touch);
+    padding-inline: 0.6rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 12px;
+    background: var(--color-surface-glass);
+    color: var(--color-text-soft);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-decoration: none;
+    transition:
+      color var(--dur-micro) var(--ease),
+      border-color var(--dur-micro) var(--ease);
+  }
+
+  .lang-switch:hover {
+    color: var(--color-text);
+    border-color: var(--color-primary-border);
+  }
+
+  .lang-switch :global(svg) {
+    width: 16px;
+    height: 16px;
   }
 
   .brand {
@@ -376,6 +427,16 @@ const t = useTranslations();
 </style>
 
 <script>
+  import { alternatePath } from '../data/navigation.ts';
+  import { isLang } from '../i18n/langs.ts';
+
+  // O endereço muda ao rolar (/projetos, /contato...): o seletor de idioma acompanha a seção atual.
+  document.querySelector<HTMLAnchorElement>('[data-lang-switch]')?.addEventListener('click', (e) => {
+    const a = e.currentTarget as HTMLAnchorElement;
+    const target = a.dataset.targetLang;
+    if (isLang(target)) a.href = alternatePath(location.pathname, target);
+  });
+
   const header = document.querySelector<HTMLElement>('[data-header]');
   const toggle = document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
   const nav = document.querySelector<HTMLElement>('[data-nav]');

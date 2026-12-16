@@ -23,8 +23,8 @@ export const sites: Record<string, string> = {
   zairiany: 'https://www.zairianytavares.adv.br/',
 };
 
-/** Sites com captura mobile (os websites, onde a versão responsiva é parte do trabalho). */
-export const mobileSites = new Set(['ultratech', 'karine', 'zairiany']);
+/** Sites com captura mobile (a versão responsiva também faz parte do trabalho). */
+export const mobileSites = new Set(['legispro', 'leadforge', 'ultratech', 'karine', 'zairiany']);
 
 const HIDE = `
   [id*="cookie" i], [class*="cookie" i], [id*="consent" i], [class*="consent" i],

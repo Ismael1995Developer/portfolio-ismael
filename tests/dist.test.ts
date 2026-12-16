@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { siteUrl, isIndexable } from '../src/config/site.ts';
 import { securityHeaders } from '../src/config/security-headers.ts';
-import { navigation, sectionPath } from '../src/data/navigation.ts';
+import { getNavigation, navigation, projectPath, sectionPath } from '../src/data/navigation.ts';
+import { langs } from '../src/i18n/langs.ts';
 
 const OUT = '.vercel/output';
 const STATIC = `${OUT}/static`;
@@ -22,7 +23,15 @@ const config = JSON.parse(readFileSync(`${OUT}/config.json`, 'utf8')) as {
   routes: { src?: string; headers?: Record<string, string>; status?: number; dest?: string; continue?: boolean; handle?: string }[];
 };
 const count = (src: string, re: RegExp) => (src.match(re) ?? []).length;
-const allPages = ['/', ...navigation.map((n) => sectionPath(n.id)).filter((p) => p !== '/'), ...projects.map((p) => `/projetos/${p.slug}`), '/curriculo'];
+const allPages = langs.flatMap((lang) => [
+  ...getNavigation(lang).map((n) => n.path),
+  ...projects.map((p) => projectPath(p.slug, lang)),
+  lang === 'en' ? '/en/resume' : '/curriculo',
+]);
+const enHtml = read('/en');
+// Textos da interface em português que não podem sobrar nas páginas em inglês.
+const PT_LEFTOVERS =
+  /Ver estudo de caso|Navegação estrutural|Próximo projeto|Projeto anterior|Resumo do projeto|Código no GitHub|Tecnologias de |Entrar em contato|Baixar currículo|Capturas reais|Como as partes|Decisões de engenharia|abre em nova aba|Em produção|Em desenvolvimento/;
 
 test('página inicial: idioma, uma única H1 e título/descrição de SEO', () => {
   assert.match(html, /<html lang="pt-BR"/);
@@ -47,20 +56,115 @@ test('menu com endereços limpos: cada seção existe e tem página própria (se
   }
 });
 
+test('inglês: idioma, título, uma H1, seções com endereços /en e nada da interface em português', () => {
+  assert.match(enHtml, /<html lang="en"/);
+  assert.equal(count(enHtml, /<h1[\s>]/g), 1);
+  assert.match(enHtml, /<title>José Ismael Correia \| Full Stack Developer &amp; Systems Analyst<\/title>/);
+  assert.match(enHtml, /I build software, integrate systems and improve processes with technology\./);
+  for (const item of getNavigation('en')) {
+    assert.match(enHtml, new RegExp(`<section id="${item.id}"`), `seção #${item.id}`);
+    assert.match(enHtml, new RegExp(`href="${item.path}"`), `link ${item.path}`);
+    if (item.path !== '/en') {
+      const page = read(item.path);
+      assert.match(page, /<html lang="en"/);
+      if (siteUrl) assert.equal(page.match(/<link rel="canonical" href="([^"]+)"/)?.[1], `${siteUrl}/en`, `${item.path}: canonical da home em inglês`);
+    }
+  }
+  for (const path of allPages.filter((p) => p.startsWith('/en'))) assert.doesNotMatch(read(path), PT_LEFTOVERS, path);
+});
+
+test('seletor de idioma leva à mesma página no outro idioma', () => {
+  const pairs: [string, string][] = [
+    ['/', '/en'],
+    ['/projetos', '/en/projects'],
+    ['/contato', '/en/contact'],
+    ['/projetos/legispro', '/en/projects/legispro'],
+    ['/curriculo', '/en/resume'],
+  ];
+  for (const [pt, en] of pairs) {
+    if (pt !== '/curriculo') {
+      assert.match(read(pt).match(/<a[^>]*data-lang-switch[^>]*>/)?.[0] ?? '', new RegExp(`href="${en}"[^>]*hreflang="en"`), pt);
+      assert.match(read(en).match(/<a[^>]*data-lang-switch[^>]*>/)?.[0] ?? '', new RegExp(`href="${pt}"[^>]*hreflang="pt-BR"`), en);
+    }
+  }
+});
+
+test('hreflang: cada página indexável aponta para as duas versões e para x-default', () => {
+  if (!siteUrl) return;
+  for (const [path, alt] of [
+    ['/', '/en'],
+    ['/projetos/legispro', '/en/projects/legispro'],
+  ]) {
+    for (const page of [read(path), read(alt)]) {
+      assert.match(page, new RegExp(`<link rel="alternate" hreflang="pt-BR" href="${siteUrl}${path === '/' ? '/' : path}"`));
+      assert.match(page, new RegExp(`<link rel="alternate" hreflang="en" href="${siteUrl}${alt}"`));
+      assert.match(page, /<link rel="alternate" hreflang="x-default"/);
+    }
+  }
+  const sitemap = readFileSync(`${STATIC}/sitemap-0.xml`, 'utf8');
+  assert.match(sitemap, new RegExp(`${siteUrl}/en/projects/legispro<`));
+  assert.match(sitemap, /hreflang="en"/);
+  assert.doesNotMatch(sitemap, /\/en\/resume<|\/en\/about</);
+});
+
+test('indicadores logo após o topo, com os valores finais no HTML (sem JS e leitores de tela)', () => {
+  const metrics = (page: string) => page.slice(page.indexOf('aria-labelledby="metrics-title"'), page.indexOf('id="sobre"'));
+  const pt = metrics(html);
+  for (const value of ['7.000+', '~1.800', '12', '2016']) assert.ok(pt.includes(value), `pt: ${value}`);
+  assert.match(pt, /registros de CRM/);
+  const en = metrics(enHtml);
+  for (const value of ['7,000+', '~1,800', '12', '2016']) assert.ok(en.includes(value), `en: ${value}`);
+  assert.ok(html.indexOf('metrics-title') < html.indexOf('id="sobre"') && html.indexOf('metrics-title') > html.indexOf('id="inicio"'));
+});
+
+test('decisões de engenharia nos principais estudos de caso, com trechos de código revisados e link para o GitHub', () => {
+  for (const slug of ['legispro', 'leadforge-os', 'integracoes-myfamily']) {
+    for (const lang of langs) {
+      const page = read(projectPath(slug, lang));
+      assert.match(page, /id="engenharia"/, `${lang} ${slug}`);
+      assert.match(page, lang === 'en' ? /Engineering decisions/ : /Decisões de engenharia/);
+    }
+  }
+  for (const slug of ['legispro', 'leadforge-os']) {
+    const page = read(projectPath(slug, 'pt-BR'));
+    assert.match(page, /href="https:\/\/github\.com\/Ismael1995Developer\/[^"]+\/blob\/main\//, `${slug}: link do arquivo`);
+    const code = [...page.matchAll(/<pre[^>]*><code[^>]*>([\s\S]*?)<\/code><\/pre>/g)].map((m) => m[1]).join('\n');
+    assert.ok(code.length > 200, `${slug}: trecho de código`);
+    assert.doesNotMatch(code, /secret|password|senha|token|api[_-]?key\s*[:=]|DATABASE_URL|https?:\/\/(?!github)/i, `${slug}: sem segredos nem endereços`);
+  }
+  // Corporativos: decisões sem código.
+  assert.doesNotMatch(read('/projetos/integracoes-myfamily'), /<pre/);
+});
+
+test('galeria: capturas reais com ampliação (dialog) no LegisPro e no LeadForge OS', () => {
+  for (const slug of ['legispro', 'leadforge-os', 'karine-paulino-advocacia']) {
+    for (const lang of langs) {
+      const page = read(projectPath(slug, lang));
+      assert.match(page, /<dialog[^>]*data-lightbox/, `${lang} ${slug}: dialog`);
+      assert.equal(count(page, /data-gallery-open/g), 2, `${lang} ${slug}: desktop e celular`);
+      for (const [tag] of page.matchAll(/<a[^>]*data-gallery-open[^>]*>/g)) assert.match(tag, /href="\/_astro\/[^"]+\.webp"/);
+    }
+  }
+});
+
 test('nenhum link aponta para “#” (exceto o pular para o conteúdo)', () => {
   const hrefs = [...html.matchAll(/href="([^"]*#[^"]*)"/g)].map((m) => m[1]).filter((h) => h !== '#conteudo');
   assert.deepEqual(hrefs, []);
 });
 
-test('um estudo de caso por projeto (12), todos linkados na home, com seções e navegação', () => {
+test('um estudo de caso por projeto (12) em cada idioma, todos linkados na home, com seções e navegação', () => {
   assert.equal(projects.length, 12);
-  for (const p of projects) {
-    assert.ok(existsSync(pageFile(`/projetos/${p.slug}`)), p.slug);
-    assert.match(html, new RegExp(`href="/projetos/${p.slug}"`));
-    const page = read(`/projetos/${p.slug}`);
-    assert.equal(count(page, /<h1[\s>]/g), 1, `${p.slug}: uma H1`);
-    for (const id of ['contexto', 'problema', 'solucao', 'funcionalidades']) assert.match(page, new RegExp(`id="${id}"`), `${p.slug}: #${id}`);
-    assert.match(page, /Próximo projeto/i, `${p.slug}: navegação`);
+  for (const lang of langs) {
+    const home = lang === 'en' ? enHtml : html;
+    for (const p of projects) {
+      const path = projectPath(p.slug, lang);
+      assert.ok(existsSync(pageFile(path)), path);
+      assert.match(home, new RegExp(`href="${path}"`));
+      const page = read(path);
+      assert.equal(count(page, /<h1[\s>]/g), 1, `${path}: uma H1`);
+      for (const id of ['contexto', 'problema', 'solucao', 'funcionalidades']) assert.match(page, new RegExp(`id="${id}"`), `${path}: #${id}`);
+      assert.match(page, lang === 'en' ? /Next project/ : /Próximo projeto/, `${path}: navegação`);
+    }
   }
 });
 
@@ -94,7 +198,7 @@ test('toda imagem tem atributo alt e nenhum atributo style inline (bloqueado pel
 });
 
 test('links externos abrem com rel="noopener noreferrer"', () => {
-  for (const path of ['/', '/projetos/legispro']) {
+  for (const path of ['/', '/projetos/legispro', '/en', '/en/projects/legispro']) {
     for (const [tag] of read(path).matchAll(/<a\b[^>]*target="_blank"[^>]*>/g)) assert.match(tag, /rel="noopener noreferrer"/, `${path}: ${tag}`);
   }
 });
@@ -107,6 +211,17 @@ test('contato: e-mail e WhatsApp publicados, mensagem do WhatsApp codificada, se
   assert.match(decodeURIComponent(wa[3]), /^Olá, Ismael! Conheci seu portfólio/);
   assert.doesNotMatch(wa[3], /\s/);
   assert.doesNotMatch(html, /href="tel:/);
+  const waEn = enHtml.match(/href="https:\/\/wa\.me\/\d+\?text=([^"]+)"/);
+  assert.match(decodeURIComponent(waEn?.[1] ?? ''), /^Hi Ismael! I found your portfolio/);
+});
+
+test('CSS: tokens de design e fonte substituta chegam ao build (um @import fora do topo seria descartado)', () => {
+  for (const path of ['/', '/en']) {
+    const page = read(path);
+    assert.match(page, /--font-sans:/, `${path}: tokens.css ausente`);
+    assert.match(page, /color-scheme:\s*light dark/, `${path}: tema ausente`);
+    assert.match(page, /Geist Fallback/, `${path}: fonte substituta ausente`);
+  }
 });
 
 test('nenhuma credencial do formulário vai para o HTML ou para os scripts do navegador', () => {
@@ -117,14 +232,19 @@ test('nenhuma credencial do formulário vai para o HTML ou para os scripts do na
   }
 });
 
-test('currículo em PDF publicado e página do currículo sem documentos pessoais', () => {
-  const pdf = readFileSync(`${STATIC}/documents/curriculo-jose-ismael-correia.pdf`);
-  assert.equal(pdf.subarray(0, 5).toString(), '%PDF-');
-  assert.match(html, /href="\/documents\/curriculo-jose-ismael-correia\.pdf"[^>]*download/);
-  const cv = read('/curriculo');
-  assert.doesNotMatch(cv, /\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/, 'CPF');
-  assert.doesNotMatch(cv, /\bCPF\b|\bRG\b|CEP/i);
-  assert.match(cv, /name="robots" content="noindex/);
+test('currículos em PDF (português e inglês) publicados e páginas do currículo sem documentos pessoais', () => {
+  for (const [page, file, path] of [
+    [html, 'curriculo-jose-ismael-correia.pdf', '/curriculo'],
+    [enHtml, 'resume-jose-ismael-correia-en.pdf', '/en/resume'],
+  ]) {
+    const pdf = readFileSync(`${STATIC}/documents/${file}`);
+    assert.equal(pdf.subarray(0, 5).toString(), '%PDF-');
+    assert.match(page, new RegExp(`href="/documents/${file.replace(/\./g, '\\.')}"[^>]*download`));
+    const cv = read(path);
+    assert.doesNotMatch(cv, /\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/, 'CPF');
+    assert.doesNotMatch(cv, /\bCPF\b|\bRG\b|CEP/i);
+    assert.match(cv, /name="robots" content="noindex/);
+  }
 });
 
 test('canonical, JSON-LD e sitemap só existem com URL pública; prévias ficam fora do Google', () => {
@@ -141,6 +261,7 @@ test('canonical, JSON-LD e sitemap só existem com URL pública; prévias ficam 
     assert.ok(caseTypes.includes('BreadcrumbList'));
     assert.ok(existsSync(`${STATIC}/sitemap-index.xml`));
     assert.doesNotMatch(readFileSync(`${STATIC}/sitemap-0.xml`, 'utf8'), /\/curriculo</);
+    assert.equal(enHtml.match(/<link rel="canonical" href="([^"]+)"/)?.[1], `${siteUrl}/en`);
   } else {
     assert.equal(canonical, undefined);
     assert.ok(!existsSync(`${STATIC}/sitemap-index.xml`));
@@ -156,7 +277,7 @@ test('canonical, JSON-LD e sitemap só existem com URL pública; prévias ficam 
 });
 
 test('CSP com hashes, sem unsafe-inline', () => {
-  for (const path of ['/', '/projetos/legispro']) {
+  for (const path of ['/', '/projetos/legispro', '/en', '/en/projects/legispro']) {
     const csp = read(path).match(/http-equiv="content-security-policy" content="([^"]+)"/i)?.[1];
     assert.ok(csp, `${path}: meta CSP ausente`);
     assert.match(csp, /script-src[^;]*'sha/);

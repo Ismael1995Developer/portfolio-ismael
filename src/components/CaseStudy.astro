@@ -1,0 +1,788 @@
+---
+/**
+ * Estudo de caso de um projeto (mesmo componente para /projetos/<slug> e /en/projects/<slug>).
+ * Seções vazias não aparecem. Galeria e “Decisões de engenharia” só existem quando há conteúdo real.
+ */
+import { Image } from 'astro:assets';
+import ArrowLeft from '@lucide/astro/icons/arrow-left';
+import ArrowRight from '@lucide/astro/icons/arrow-right';
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
+import CircleCheck from '@lucide/astro/icons/circle-check';
+import FlaskConical from '@lucide/astro/icons/flask-conical';
+import CalendarClock from '@lucide/astro/icons/calendar-clock';
+import FileCode from '@lucide/astro/icons/file-code';
+import Base from '../layouts/Base.astro';
+import Tag from './ui/Tag.astro';
+import Button from './ui/Button.astro';
+import BrandIcon from './ui/BrandIcon.astro';
+import ArchitectureDiagram from './ArchitectureDiagram.astro';
+import Gallery from './Gallery.astro';
+import { statusLabelsFor, categoryLabelsFor } from '../data/projects.ts';
+import { getEngineering } from '../data/engineering.ts';
+import { homePath, projectPath, sectionPath } from '../data/navigation.ts';
+import type { Project } from '../data/types.ts';
+import { getProfile } from '../data/profile.ts';
+import { siteUrl } from '../config/site.ts';
+import { hreflang, type Lang } from '../i18n/langs.ts';
+import { useTranslations } from '../i18n/ui.ts';
+
+interface Props {
+  project: Project;
+  prev: Project;
+  next: Project;
+  lang: Lang;
+}
+
+const { project, prev, next, lang } = Astro.props;
+const t = useTranslations(lang);
+const profile = getProfile(lang);
+const statusLabels = statusLabelsFor(lang);
+const categoryLabels = categoryLabelsFor(lang);
+const engineering = getEngineering(project.slug, lang);
+const path = projectPath(project.slug, lang);
+const projectsPath = sectionPath('projetos', lang);
+const title = t('case.title', { name: project.name, person: profile.name });
+const description = t('case.description', { summary: project.summary, person: profile.name });
+
+const featureGroups = [
+  { key: 'implemented', label: t('case.feature.implemented'), items: project.features.implemented, icon: CircleCheck },
+  { key: 'experimental', label: t('case.feature.experimental'), items: project.features.experimental ?? [], icon: FlaskConical },
+  { key: 'planned', label: t('case.feature.planned'), items: project.features.planned ?? [], icon: CalendarClock },
+].filter((g) => g.items.length > 0);
+
+const jsonLd = siteUrl
+  ? {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'CreativeWork',
+          '@id': `${siteUrl}${path}#projeto`,
+          name: project.name,
+          headline: `${project.name}: ${project.tagline}`,
+          description: project.summary,
+          url: `${siteUrl}${path}`,
+          inLanguage: hreflang[lang],
+          keywords: project.tech.join(', '),
+          creator: { '@type': 'Person', '@id': `${siteUrl}/#person`, name: profile.name },
+          ...(project.links.demo || project.links.repo
+            ? { sameAs: [project.links.demo?.url, project.links.repo?.url].filter(Boolean) }
+            : {}),
+        },
+        {
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: t('case.home'), item: `${siteUrl}${homePath(lang) === '/' ? '/' : homePath(lang)}` },
+            { '@type': 'ListItem', position: 2, name: t('projects.eyebrow'), item: `${siteUrl}${projectsPath}` },
+            { '@type': 'ListItem', position: 3, name: project.name, item: `${siteUrl}${path}` },
+          ],
+        },
+      ],
+    }
+  : undefined;
+---
+
+<Base title={title} description={description} path={path} type="article" jsonLd={jsonLd}>
+  <article class="case">
+    <header class="case__hero">
+      <div class="container">
+        <nav aria-label={t('case.crumbs')} class="crumbs">
+          <a class="back" href={projectsPath}><ArrowLeft aria-hidden="true" />{t('case.back')}</a>
+        </nav>
+        <p class="case__meta mono">
+          <span class:list={['status', `status--${project.status}`]}>{statusLabels[project.status]}</span>
+          <span aria-hidden="true">·</span>
+          <span>{project.categories.map((c) => categoryLabels[c]).join(' · ')}</span>
+        </p>
+        <h1>{project.name}</h1>
+        <p class="case__tagline">{project.tagline}</p>
+        <p class="case__summary">{project.summary}</p>
+        {
+          (project.links.demo || project.links.repo) && (
+            <div class="case__links">
+              {project.links.demo && (
+                <Button href={project.links.demo.url} external>
+                  {project.links.demo.label}
+                  <ArrowUpRight slot="icon-end" aria-hidden="true" />
+                </Button>
+              )}
+              {project.links.repo && (
+                <Button href={project.links.repo.url} variant="secondary" external>
+                  <BrandIcon slot="icon" name="github" size={18} />
+                  {project.links.repo.label}
+                </Button>
+              )}
+            </div>
+          )
+        }
+      </div>
+    </header>
+
+    <div class="container case__body">
+      <div class="case__cover">
+        <Image
+          src={project.cover}
+          alt={project.coverAlt ?? ''}
+          widths={[600, 900, 1200]}
+          sizes="(min-width: 1200px) 1120px, 92vw"
+          loading="eager"
+          fetchpriority="high"
+        />
+      </div>
+
+      <div class="case__grid">
+        <div class="case__main">
+          <section aria-labelledby="contexto">
+            <h2 id="contexto">{t('case.context')}</h2>
+            <p>{project.context}</p>
+          </section>
+          <section aria-labelledby="problema">
+            <h2 id="problema">{t('case.problem')}</h2>
+            <p>{project.problem}</p>
+          </section>
+          <section aria-labelledby="solucao">
+            <h2 id="solucao">{t('case.solution')}</h2>
+            <p>{project.solution}</p>
+          </section>
+
+          {
+            project.architecture && (
+              <section aria-labelledby="arquitetura">
+                <h2 id="arquitetura">{t('case.architecture')}</h2>
+                <ArchitectureDiagram id={project.architecture} />
+              </section>
+            )
+          }
+
+          <section aria-labelledby="funcionalidades">
+            <h2 id="funcionalidades">{t('case.features')}</h2>
+            <div class="features">
+              {
+                featureGroups.map(({ key, label, items, icon: Icon }) => (
+                  <div class:list={['features__group', `features__group--${key}`]}>
+                    <h3>
+                      <Icon aria-hidden="true" />
+                      {label}
+                    </h3>
+                    <ul>
+                      {items.map((item) => (
+                        <li>{item}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ))
+              }
+            </div>
+          </section>
+
+          {
+            project.challenges.length > 0 && (
+              <section aria-labelledby="desafios">
+                <h2 id="desafios">{t('case.challenges')}</h2>
+                <ul class="challenges">
+                  {project.challenges.map((c) => (
+                    <li>{c}</li>
+                  ))}
+                </ul>
+              </section>
+            )
+          }
+
+          {
+            project.results.length > 0 && (
+              <section aria-labelledby="resultados" class="results">
+                <h2 id="resultados">{t('case.results')}</h2>
+                <ul>
+                  {project.results.map((r) => (
+                    <li>{r}</li>
+                  ))}
+                </ul>
+              </section>
+            )
+          }
+
+          {
+            engineering.length > 0 && (
+              <section aria-labelledby="engenharia" class="engineering">
+                <h2 id="engenharia">{t('case.engineering')}</h2>
+                <p class="engineering__intro">{t('case.engineering.intro')}</p>
+                <ol class="decisions">
+                  {engineering.map((d) => (
+                    <li class="decision">
+                      <p class="decision__topic mono">{d.topic}</p>
+                      <h3>{d.title}</h3>
+                      <p>{d.text}</p>
+                      {d.excerpt && (
+                        <figure class="code">
+                          <figcaption class="code__bar">
+                            <FileCode aria-hidden="true" />
+                            <span class="mono">
+                              <span class="visually-hidden">{t('case.code.from')} </span>
+                              {d.excerpt.file}
+                            </span>
+                            <a href={d.excerpt.url} target="_blank" rel="noopener noreferrer">
+                              {t('case.code.view')}
+                              <span class="visually-hidden">{t('external')}</span>
+                            </a>
+                          </figcaption>
+                          <pre tabindex="0" aria-label={`${t('case.code.from')} ${d.excerpt.file}`}><code class:list={[`language-${d.excerpt.language}`]}>{d.excerpt.code}</code></pre>
+                        </figure>
+                      )}
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )
+          }
+
+          {
+            project.screenshots.length > 0 && (
+              <section aria-labelledby="galeria">
+                <h2 id="galeria">{t('case.gallery')}</h2>
+                <p class="gallery-note">{t('case.gallery.note')}</p>
+                <Gallery shots={project.screenshots} />
+              </section>
+            )
+          }
+        </div>
+
+        <aside class="case__aside" aria-label={t('case.aside')}>
+          <div class="panel">
+            <h2>{t('case.role')}</h2>
+            <p>{project.role}</p>
+          </div>
+          <div class="panel">
+            <h2>{t('case.tech')}</h2>
+            <ul class="tags">
+              {
+                project.tech.map((tech) => (
+                  <li>
+                    <Tag>{tech}</Tag>
+                  </li>
+                ))
+              }
+            </ul>
+          </div>
+          <div class="panel">
+            <h2>{t('case.status')}</h2>
+            <p>{statusLabels[project.status]}</p>
+            {project.note && <p class="note">{project.note}</p>}
+          </div>
+          {
+            (project.links.demo || project.links.repo) && (
+              <div class="panel">
+                <h2>{t('case.links')}</h2>
+                <ul class="links">
+                  {project.links.demo && (
+                    <li>
+                      <a href={project.links.demo.url} target="_blank" rel="noopener noreferrer">
+                        {project.links.demo.label}
+                        <span class="visually-hidden">{t('external')}</span>
+                      </a>
+                    </li>
+                  )}
+                  {project.links.repo && (
+                    <li>
+                      <a href={project.links.repo.url} target="_blank" rel="noopener noreferrer">
+                        {t('case.repo')}
+                        <span class="visually-hidden">{t('external')}</span>
+                      </a>
+                    </li>
+                  )}
+                </ul>
+              </div>
+            )
+          }
+        </aside>
+      </div>
+
+      <nav class="pager" aria-label={t('case.pager')}>
+        <a class="pager__link pager__link--prev" href={projectPath(prev.slug, lang)} rel="prev">
+          <ArrowLeft aria-hidden="true" />
+          <span class="mono">{t('case.prev')}</span>
+          <strong>{prev.name}</strong>
+        </a>
+        <a class="pager__link pager__link--next" href={projectPath(next.slug, lang)} rel="next">
+          <span class="mono">{t('case.next')}</span>
+          <strong>{next.name}</strong>
+          <ArrowRight aria-hidden="true" />
+        </a>
+      </nav>
+    </div>
+  </article>
+</Base>
+
+<style>
+  .case__hero {
+    padding-top: calc(var(--header-h) + clamp(2rem, 1rem + 4vw, 4.5rem));
+    padding-bottom: var(--space-7);
+  }
+
+  .back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: var(--touch);
+    color: var(--color-text-soft);
+    font-size: var(--text-sm);
+    text-decoration: none;
+  }
+
+  .back:hover {
+    color: var(--color-text);
+  }
+
+  .back :global(svg) {
+    width: 16px;
+    height: 16px;
+    transition: transform var(--dur-micro) var(--ease);
+  }
+
+  .back:hover :global(svg) {
+    transform: translateX(-2px);
+  }
+
+  .case__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: var(--space-5);
+    color: var(--color-accent);
+    font-size: var(--text-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--color-text);
+  }
+
+  .status::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--color-primary);
+  }
+
+  .status--producao::before {
+    background: var(--color-success);
+  }
+
+  .status--continuo::before {
+    background: var(--color-accent);
+  }
+
+  .status--desenvolvimento::before {
+    background: var(--color-warning);
+  }
+
+  h1 {
+    margin-top: var(--space-3);
+    font-size: var(--text-3xl);
+    letter-spacing: -0.035em;
+    view-transition-name: case-title;
+  }
+
+  .case__tagline {
+    margin-top: var(--space-3);
+    color: var(--color-primary-text);
+    font-size: var(--text-xl);
+    font-weight: 500;
+  }
+
+  .case__summary {
+    margin-top: var(--space-4);
+    max-width: 65ch;
+    color: var(--color-text-soft);
+    font-size: var(--text-lg);
+  }
+
+  .case__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-top: var(--space-6);
+  }
+
+  .case__cover {
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    background: var(--color-surface-2);
+  }
+
+  .case__cover :global(img) {
+    width: 100%;
+    aspect-ratio: 16 / 7;
+    object-fit: cover;
+    object-position: top;
+  }
+
+  .case__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-7);
+    margin-top: var(--space-7);
+  }
+
+  @media (min-width: 960px) {
+    .case__grid {
+      grid-template-columns: minmax(0, 1fr) 300px;
+      align-items: start;
+    }
+
+    .case__aside {
+      position: sticky;
+      top: calc(var(--header-h) + 1.5rem);
+    }
+  }
+
+  .case__main {
+    display: grid;
+    /* minmax(0, …): blocos de código rolam dentro da própria caixa, sem alargar a página. */
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-7);
+    min-width: 0;
+  }
+
+  .case__main h2 {
+    font-size: var(--text-xl);
+    margin-bottom: var(--space-3);
+  }
+
+  .case__main > section > p {
+    color: var(--color-text-soft);
+    font-size: var(--text-lg);
+    max-width: 68ch;
+  }
+
+  .features {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .features__group {
+    padding: var(--space-5);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-surface-glass);
+  }
+
+  .features__group--experimental {
+    border-style: dashed;
+    border-color: var(--color-warning);
+  }
+
+  .features__group--planned {
+    border-style: dotted;
+    border-color: var(--color-border-strong);
+  }
+
+  .features__group h3 {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-text);
+  }
+
+  .features__group h3 :global(svg) {
+    width: 18px;
+    height: 18px;
+    color: var(--color-success);
+  }
+
+  .features__group--experimental h3 :global(svg) {
+    color: var(--color-warning);
+  }
+
+  .features__group--planned h3 :global(svg) {
+    color: var(--color-text-muted);
+  }
+
+  .features ul,
+  .challenges {
+    list-style: none;
+    display: grid;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+    color: var(--color-text-soft);
+  }
+
+  .features li,
+  .challenges li {
+    position: relative;
+    padding-left: 1.2rem;
+  }
+
+  .features li::before,
+  .challenges li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.7em;
+    width: 6px;
+    height: 6px;
+    border-radius: 2px;
+    background: var(--color-primary);
+  }
+
+  .challenges {
+    margin-top: 0;
+    gap: var(--space-3);
+  }
+
+  .results ul {
+    list-style: none;
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  @media (min-width: 640px) {
+    .results ul {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .results li {
+    padding: var(--space-5);
+    border: 1px solid var(--color-accent-border);
+    border-radius: var(--radius);
+    background: var(--color-accent-tint);
+    font-weight: 500;
+  }
+
+  .gallery-note {
+    margin-bottom: var(--space-4);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+
+  /* ---------- decisões de engenharia ---------- */
+  .engineering__intro {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .decisions {
+    list-style: none;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+    margin-top: var(--space-5);
+  }
+
+  .decision {
+    padding-left: var(--space-5);
+    border-left: 2px solid var(--color-primary-border);
+  }
+
+  .decision__topic {
+    color: var(--color-accent-text);
+    font-size: var(--text-xs);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .decision h3 {
+    margin-top: var(--space-1);
+    font-size: var(--text-lg);
+    line-height: 1.35;
+  }
+
+  .decision > p:not(.decision__topic) {
+    margin-top: var(--space-2);
+    color: var(--color-text-soft);
+  }
+
+  .code {
+    margin: var(--space-4) 0 0;
+    overflow: hidden;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius);
+    background: var(--color-surface-sunken);
+  }
+
+  .code__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.75rem;
+    padding: 0.55rem 0.9rem;
+    border-bottom: 1px solid var(--color-border);
+    background: var(--color-surface-2);
+    font-size: var(--text-xs);
+  }
+
+  .code__bar :global(svg) {
+    width: 15px;
+    height: 15px;
+    color: var(--color-accent);
+    flex-shrink: 0;
+  }
+
+  .code__bar .mono {
+    color: var(--color-text-soft);
+    overflow-wrap: anywhere;
+  }
+
+  .code__bar a {
+    margin-left: auto;
+    color: var(--color-primary-text);
+    font-size: var(--text-xs);
+  }
+
+  .code pre {
+    margin: 0;
+    max-height: 26rem;
+    overflow: auto;
+    padding: var(--space-4);
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    line-height: 1.6;
+    color: var(--color-text);
+    tab-size: 2;
+  }
+
+  .code pre:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -2px;
+  }
+
+  .case__aside {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .panel {
+    padding: var(--space-5);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-surface-glass);
+  }
+
+  .panel h2 {
+    margin-bottom: var(--space-3);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-accent);
+  }
+
+  .panel p {
+    color: var(--color-text-soft);
+  }
+
+  .note {
+    margin-top: var(--space-2);
+    color: var(--color-text-muted) !important;
+    font-size: var(--text-sm);
+  }
+
+  .tags,
+  .links {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .links {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch);
+    color: var(--color-primary-text);
+    font-weight: 600;
+  }
+
+  .pager {
+    display: grid;
+    gap: var(--space-3);
+    margin-block: var(--space-8) var(--section-y);
+  }
+
+  @media (min-width: 720px) {
+    .pager {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .pager__link {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 0.25rem var(--space-4);
+    padding: var(--space-5) var(--space-6);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-lg);
+    text-decoration: none;
+    transition:
+      border-color var(--dur-comp) var(--ease),
+      background-color var(--dur-comp) var(--ease);
+  }
+
+  .pager__link:hover {
+    border-color: var(--color-primary-border);
+    background: var(--color-primary-tint);
+  }
+
+  .pager__link span {
+    grid-column: 1;
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .pager__link strong {
+    grid-column: 1;
+    font-size: var(--text-lg);
+  }
+
+  .pager__link :global(svg) {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    color: var(--color-primary-text);
+    transition: transform var(--dur-micro) var(--ease);
+  }
+
+  .pager__link--prev {
+    grid-template-columns: auto 1fr;
+  }
+
+  .pager__link--prev span,
+  .pager__link--prev strong {
+    grid-column: 2;
+  }
+
+  .pager__link--prev :global(svg) {
+    grid-column: 1;
+  }
+
+  .pager__link--next {
+    text-align: right;
+  }
+
+  .pager__link--next:hover :global(svg) {
+    transform: translateX(3px);
+  }
+
+  .pager__link--prev:hover :global(svg) {
+    transform: translateX(-3px);
+  }
+</style>

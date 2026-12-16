@@ -5,15 +5,17 @@
  * na tela, para não cobrir botões nem links.
  */
 import BrandIcon from './ui/BrandIcon.astro';
-import { contact, whatsappUrl } from '../data/contact.ts';
+import { contact, whatsappMessage, whatsappUrl } from '../data/contact.ts';
+import { langFromPath } from '../i18n/langs.ts';
 import { useTranslations } from '../i18n/ui.ts';
 
-const t = useTranslations();
+const lang = langFromPath(Astro.url.pathname);
+const t = useTranslations(lang);
 ---
 
 {
   contact.whatsapp.enabled && (
-    <a class="wa-float" href={whatsappUrl()} target="_blank" rel="noopener noreferrer" data-wa-float>
+    <a class="wa-float" href={whatsappUrl(whatsappMessage(lang))} target="_blank" rel="noopener noreferrer" data-wa-float>
       <BrandIcon name="whatsapp" size={26} />
       <span class="wa-float__label">{t('whatsapp.float')}</span>
       <span class="visually-hidden">{t('external')}</span>

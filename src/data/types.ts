@@ -23,7 +23,17 @@ export interface Profile {
   location: { city: string; state: string; stateCode: string; country: string };
   /** Selo de disponibilidade no topo. `enabled: false` esconde sem mexer nos componentes. */
   availability: { enabled: boolean; label: string };
-  hero: { subtitle: string; headline: string; description: string };
+  hero: {
+    subtitle: string;
+    headline: string;
+    description: string;
+    /** Principais tecnologias (lista curta para recrutadores). */
+    stack: string[];
+    /** Diferenciais complementares. */
+    extras: string[];
+    /** Chaves do cartão de código decorativo. */
+    code: { stack: string; integrates: string; ai: string; deploy: string; ship: string };
+  };
   about: {
     lead: string;
     paragraphs: string[];
@@ -117,6 +127,15 @@ export interface Project {
   confidential?: boolean;
 }
 
+/** Textos de um projeto em outro idioma (o resto vem do projeto em português). */
+export type ProjectText = Pick<Project, 'name' | 'tagline' | 'summary' | 'context' | 'problem' | 'solution' | 'role' | 'features' | 'challenges' | 'results'> & {
+  note?: string;
+  coverAlt?: string;
+  /** Textos alternativos das capturas, na mesma ordem de `screenshots`. */
+  screenshotAlts?: string[];
+  links?: { demo?: string; repo?: string };
+};
+
 export interface Experience {
   company: string;
   role: string;
@@ -168,7 +187,7 @@ export interface Diagram {
 export interface Contact {
   email: { enabled: boolean; address: string };
   /** Somente dígitos com DDI e DDD, ex.: 5554999999999. */
-  whatsapp: { enabled: boolean; number: string; message: string };
+  whatsapp: { enabled: boolean; number: string };
   linkedin: { enabled: boolean; url: string };
   github: { enabled: boolean; url: string };
   instagram: { enabled: boolean; url: string };
@@ -179,4 +198,38 @@ export interface Contact {
 export interface NavItem {
   id: string;
   label: string;
+  /** Endereço limpo da seção no idioma da página. */
+  path: string;
+}
+
+/** Indicador profissional da seção logo após o topo. */
+export interface Metric {
+  /** Valor final (número inteiro). */
+  value: number;
+  /** Texto antes/depois do número, ex.: "+" em "7 mil+" ou "~" em "~1.800". */
+  prefix?: string;
+  suffix?: string;
+  /** Formata como ano (sem separador de milhar) e sem contagem desde zero. */
+  year?: boolean;
+  label: string;
+  detail?: string;
+}
+
+/** Trecho real de código exibido em “Decisões de engenharia”. */
+export interface CodeExcerpt {
+  /** Caminho do arquivo no repositório. */
+  file: string;
+  /** Link para o arquivo no GitHub (repositório público). */
+  url: string;
+  language: 'ts' | 'yaml';
+  /** Código já resumido (linhas omitidas marcadas com // …) e revisado: sem segredos nem dados internos. */
+  code: string;
+}
+
+export interface EngineeringDecision {
+  /** Tema: modelagem, API, multi-tenant, autenticação, erros, validação, testes, CI, infraestrutura. */
+  topic: string;
+  title: string;
+  text: string;
+  excerpt?: CodeExcerpt;
 }
