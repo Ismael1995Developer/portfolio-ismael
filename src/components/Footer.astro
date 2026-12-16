@@ -1,8 +1,9 @@
 ---
 import ArrowUp from '@lucide/astro/icons/arrow-up';
+import Mail from '@lucide/astro/icons/mail';
 import BrandIcon from './ui/BrandIcon.astro';
 import { profile } from '../data/profile.ts';
-import { contact } from '../data/contact.ts';
+import { contact, whatsappUrl } from '../data/contact.ts';
 import { useTranslations } from '../i18n/ui.ts';
 
 const t = useTranslations();
@@ -14,18 +15,45 @@ const year = new Date().getFullYear();
     <div class="footer__id">
       <p class="footer__name">{profile.name}</p>
       <p class="muted">{profile.role} · {profile.location.city}, {profile.location.stateCode}</p>
+      <p class="footer__brand mono">{profile.brand}</p>
     </div>
-    <ul class="footer__social" aria-label="Redes profissionais">
-      <li>
-        <a href={contact.linkedin.url} target="_blank" rel="noopener noreferrer" aria-label={`LinkedIn ${t('external')}`}>
-          <BrandIcon name="linkedin" />
-        </a>
-      </li>
-      <li>
-        <a href={contact.github.url} target="_blank" rel="noopener noreferrer" aria-label={`GitHub ${t('external')}`}>
-          <BrandIcon name="github" />
-        </a>
-      </li>
+    <ul class="footer__social" aria-label="Contato e perfis profissionais">
+      {
+        contact.linkedin.enabled && (
+          <li>
+            <a href={contact.linkedin.url} target="_blank" rel="noopener noreferrer" aria-label={`LinkedIn ${t('external')}`}>
+              <BrandIcon name="linkedin" />
+            </a>
+          </li>
+        )
+      }
+      {
+        contact.github.enabled && (
+          <li>
+            <a href={contact.github.url} target="_blank" rel="noopener noreferrer" aria-label={`GitHub ${t('external')}`}>
+              <BrandIcon name="github" />
+            </a>
+          </li>
+        )
+      }
+      {
+        contact.email.enabled && (
+          <li>
+            <a href={`mailto:${contact.email.address}`} aria-label={`${t('contact.email')}: ${contact.email.address}`}>
+              <Mail aria-hidden="true" />
+            </a>
+          </li>
+        )
+      }
+      {
+        contact.whatsapp.enabled && (
+          <li>
+            <a href={whatsappUrl()} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp ${t('external')}`}>
+              <BrandIcon name="whatsapp" />
+            </a>
+          </li>
+        )
+      }
       <li>
         <a href="/" aria-label={t('footer.top')} data-to-top><ArrowUp aria-hidden="true" /></a>
       </li>
@@ -50,7 +78,7 @@ const year = new Date().getFullYear();
   .footer {
     border-top: 1px solid var(--color-border);
     padding-block: var(--space-7) var(--space-6);
-    background: rgb(15 23 42 / 0.5);
+    background: var(--color-surface-sunken);
   }
 
   .footer__inner {
@@ -67,6 +95,12 @@ const year = new Date().getFullYear();
 
   .footer__id .muted {
     font-size: var(--text-sm);
+  }
+
+  .footer__brand {
+    margin-top: var(--space-1);
+    font-size: var(--text-xs);
+    color: var(--color-accent);
   }
 
   .footer__social {
@@ -90,7 +124,7 @@ const year = new Date().getFullYear();
 
   .footer__social a:hover {
     color: var(--color-text);
-    border-color: rgb(59 130 246 / 0.55);
+    border-color: var(--color-primary-border);
   }
 
   .footer__social :global(svg) {

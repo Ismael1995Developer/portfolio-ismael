@@ -1,9 +1,12 @@
 /**
  * Captura a primeira dobra dos sites publicados dos projetos e salva em
- * src/assets/images/projects/sites/<nome>.webp (1440×900).
+ * src/assets/images/projects/sites/<nome>.webp (desktop 1440×900) e, para os sites em `mobileSites`,
+ * também <nome>-mobile.webp (390×844, 2x).
  *
  * Uso: npm run screenshots          (todos)
  *      npm run screenshots -- legispro karine   (só alguns)
+ *
+ * Falha de um site não apaga a captura anterior: o arquivo só é gravado quando a captura dá certo.
  *
  * Requer o Google Chrome instalado (ou PW_CHANNEL=chromium com `npx playwright install chromium`).
  * Avisos de cookies e botões flutuantes são escondidos antes da captura.
@@ -16,9 +19,12 @@ export const sites: Record<string, string> = {
   legispro: 'https://legispro.leadforgedigital.com.br/',
   leadforge: 'https://leadforgedigital.com.br/',
   ultratech: 'https://www.ultratechsistemas.com.br/',
-  karine: 'https://karinepaulinoadvocacia.com.br/',
+  karine: 'https://www.karinepaulinoadvocacia.com.br/',
   zairiany: 'https://www.zairianytavares.adv.br/',
 };
+
+/** Sites com captura mobile (os websites, onde a versão responsiva é parte do trabalho). */
+export const mobileSites = new Set(['ultratech', 'karine', 'zairiany']);
 
 const HIDE = `
   [id*="cookie" i], [class*="cookie" i], [id*="consent" i], [class*="consent" i],
@@ -56,15 +62,22 @@ mkdirSync(outDir, { recursive: true });
 
 const only = process.argv.slice(2);
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL ?? 'chrome' });
-const context = await browser.newContext({
+const desktop = await browser.newContext({
   viewport: { width: 1440, height: 900 },
   deviceScaleFactor: 1,
   locale: 'pt-BR',
   reducedMotion: 'reduce',
 });
+const mobile = await browser.newContext({
+  viewport: { width: 390, height: 844 },
+  deviceScaleFactor: 2,
+  isMobile: true,
+  hasTouch: true,
+  locale: 'pt-BR',
+  reducedMotion: 'reduce',
+});
 
-for (const [name, url] of Object.entries(sites)) {
-  if (only.length && !only.includes(name)) continue;
+async function capture(context: typeof desktop, url: string, file: string, width: number): Promise<void> {
   const page = await context.newPage();
   try {
     await page.goto(url, { waitUntil: 'load', timeout: 45_000 });
@@ -78,13 +91,24 @@ for (const [name, url] of Object.entries(sites)) {
       await page.waitForTimeout(800);
     }
     const png = await page.screenshot({ type: 'png' });
-    await sharp(png).webp({ quality: 82 }).toFile(`${outDir}/${name}.webp`);
-    console.log(`ok    ${name}  ${url}`);
-  } catch (err) {
-    console.error(`falha ${name}  ${url}: ${(err as Error).message}`);
-    process.exitCode = 1;
+    await sharp(png).resize({ width }).webp({ quality: 82 }).toFile(file);
   } finally {
     await page.close();
+  }
+}
+
+for (const [name, url] of Object.entries(sites)) {
+  if (only.length && !only.includes(name)) continue;
+  const jobs: [typeof desktop, string, number][] = [[desktop, `${outDir}/${name}.webp`, 1440]];
+  if (mobileSites.has(name)) jobs.push([mobile, `${outDir}/${name}-mobile.webp`, 780]);
+  for (const [context, file, width] of jobs) {
+    try {
+      await capture(context, url, file, width);
+      console.log(`ok    ${file}  ${url}`);
+    } catch (err) {
+      console.error(`falha ${file}  ${url}: ${(err as Error).message} (captura anterior mantida)`);
+      process.exitCode = 1;
+    }
   }
 }
 

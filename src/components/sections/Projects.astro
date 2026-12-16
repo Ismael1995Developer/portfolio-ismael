@@ -5,11 +5,12 @@ import { projects, usedCategories, categoryLabels } from '../../data/projects.ts
 import { useTranslations } from '../../i18n/ui.ts';
 
 const t = useTranslations();
+const hasExtras = projects.some((p) => !p.featured);
 ---
 
 <section id="projetos" class="section" aria-labelledby="projetos-title">
   <div class="container">
-    <SectionHeading index={3} eyebrow={t('projects.eyebrow')} title={t('projects.title')} intro={t('projects.intro')} id="projetos-title" />
+    <SectionHeading index={2} eyebrow={t('projects.eyebrow')} title={t('projects.title')} intro={t('projects.intro')} id="projetos-title" />
 
     <div class="filters" role="group" aria-label={t('projects.filter')} data-filters>
       <button type="button" class="filter" aria-pressed="true" data-filter="todos">{t('projects.all')}</button>
@@ -30,9 +31,27 @@ const t = useTranslations();
     >
     </p>
 
-    <ul class="grid" data-project-grid>
-      {projects.map((project) => <ProjectCard project={project} />)}
+    <ul class="grid" id="lista-projetos" data-project-grid data-expanded="false">
+      {projects.map((project, i) => <ProjectCard project={project} index={i} />)}
     </ul>
+
+    {
+      hasExtras && (
+        <div class="more">
+          <button
+            type="button"
+            class="more__button"
+            aria-expanded="false"
+            aria-controls="lista-projetos"
+            data-more
+            data-label-more={t('projects.more', { n: projects.length })}
+            data-label-less={t('projects.less')}
+          >
+            {t('projects.more', { n: projects.length })}
+          </button>
+        </div>
+      )
+    }
   </div>
 </section>
 
@@ -49,30 +68,41 @@ const t = useTranslations();
   }
 
   .filter {
-    min-height: 40px;
-    padding: 0.45rem 1rem;
+    min-height: var(--touch);
+    padding: 0.45rem 1.1rem;
     border: 1px solid var(--color-border-strong);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: transparent;
-    color: var(--color-text-muted);
+    color: var(--color-text-soft);
     font-size: var(--text-sm);
     font-weight: 500;
     cursor: pointer;
     transition:
-      background-color var(--duration) var(--ease),
-      color var(--duration) var(--ease),
-      border-color var(--duration) var(--ease);
+      background-color var(--dur-micro) var(--ease),
+      color var(--dur-micro) var(--ease),
+      border-color var(--dur-micro) var(--ease),
+      transform var(--dur-micro) var(--ease);
   }
 
   .filter:hover {
     color: var(--color-text);
-    border-color: rgb(59 130 246 / 0.55);
+    border-color: var(--color-primary-border);
   }
 
+  .filter:active {
+    transform: scale(0.97);
+  }
+
+  /* Estado ativo não depende só da cor: fundo preenchido + peso + marcador. */
   .filter[aria-pressed='true'] {
     background: var(--color-primary-strong);
     border-color: transparent;
-    color: #fff;
+    color: var(--color-on-primary);
+    font-weight: 600;
+  }
+
+  .filter[aria-pressed='true']::before {
+    content: '✓ ';
   }
 
   .grid {
@@ -92,29 +122,99 @@ const t = useTranslations();
       grid-template-columns: repeat(3, 1fr);
     }
   }
+
+  /* Com JS: só os destaques até o visitante pedir todos (ou filtrar uma categoria). Sem JS: todos aparecem. */
+  :global(.js) .grid[data-expanded='false'] > :global(.card--extra) {
+    display: none;
+  }
+
+  .more {
+    display: none;
+    justify-content: center;
+    margin-top: var(--space-6);
+  }
+
+  :global(.js) .more {
+    display: flex;
+  }
+
+  .more[hidden] {
+    display: none !important;
+  }
+
+  .more__button {
+    min-height: var(--touch);
+    padding: 0.7rem 1.4rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-glass);
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+      border-color var(--dur-micro) var(--ease),
+      background-color var(--dur-micro) var(--ease),
+      transform var(--dur-micro) var(--ease);
+  }
+
+  .more__button:hover {
+    border-color: var(--color-primary-border);
+    background: var(--color-primary-tint);
+  }
+
+  .more__button:active {
+    transform: scale(0.98);
+  }
 </style>
 
 <script>
   const group = document.querySelector<HTMLElement>('[data-filters]');
+  const grid = document.querySelector<HTMLElement>('[data-project-grid]');
   const cards = [...document.querySelectorAll<HTMLElement>('[data-project-grid] > [data-categories]')];
   const status = document.querySelector<HTMLElement>('[data-filter-status]');
+  const more = document.querySelector<HTMLButtonElement>('[data-more]');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let filter = 'todos';
+  let expanded = false;
+
+  function render(announce: boolean) {
+    const showAll = expanded || filter !== 'todos';
+    grid?.setAttribute('data-expanded', String(showAll));
+    let shown = 0;
+    for (const card of cards) {
+      const match = filter === 'todos' || card.dataset.categories!.split(' ').includes(filter);
+      const visible = match && (showAll || !card.classList.contains('card--extra'));
+      card.hidden = !match;
+      if (!visible) continue;
+      // Reinicia a entrada em sequência (stagger) dos cards exibidos.
+      card.style.setProperty('--i', String(shown++));
+      if (announce && !reduced.matches) {
+        card.classList.remove('is-visible');
+        void card.offsetWidth;
+      }
+      card.classList.add('is-visible');
+    }
+    if (more) {
+      more.parentElement!.hidden = filter !== 'todos';
+      more.setAttribute('aria-expanded', String(expanded));
+      more.textContent = expanded ? more.dataset.labelLess! : more.dataset.labelMore!;
+    }
+    if (status && announce) {
+      status.textContent = shown === 1 ? status.dataset.one! : status.dataset.many!.replace('{n}', String(shown));
+    }
+  }
 
   group?.addEventListener('click', (event) => {
     const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-filter]');
     if (!button) return;
-    const filter = button.dataset.filter!;
+    filter = button.dataset.filter!;
     group.querySelectorAll<HTMLButtonElement>('[data-filter]').forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
-    let shown = 0;
-    for (const card of cards) {
-      const match = filter === 'todos' || card.dataset.categories!.split(' ').includes(filter);
-      card.hidden = !match;
-      if (match) {
-        shown++;
-        card.classList.add('is-visible');
-      }
-    }
-    if (status) {
-      status.textContent = shown === 1 ? status.dataset.one! : status.dataset.many!.replace('{n}', String(shown));
-    }
+    render(true);
+  });
+
+  more?.addEventListener('click', () => {
+    expanded = !expanded;
+    render(true);
   });
 </script>

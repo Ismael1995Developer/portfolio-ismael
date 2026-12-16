@@ -17,10 +17,21 @@ export interface Profile {
   name: string;
   shortName: string;
   initials: string;
+  /** Marca pessoal secundária. */
+  brand: string;
   role: string;
   location: { city: string; state: string; stateCode: string; country: string };
-  hero: { greeting: string; subtitle: string; description: string };
-  about: { lead: string; paragraphs: string[]; closing: string };
+  /** Selo de disponibilidade no topo. `enabled: false` esconde sem mexer nos componentes. */
+  availability: { enabled: boolean; label: string };
+  hero: { subtitle: string; headline: string; description: string };
+  about: {
+    lead: string;
+    paragraphs: string[];
+    closing: string;
+    /** Trilha da carreira, da base técnica à atuação atual. */
+    journey: { title: string; detail: string }[];
+    strengths: { title: string; text: string }[];
+  };
   current: { company: string; role: string; since: string };
   parallel: { company: string; description: string; url?: string };
   photos: { hero: ProfilePhoto; about: ProfilePhoto; professional: ProfilePhoto };
@@ -37,7 +48,7 @@ export interface Skill {
   level: SkillLevel;
 }
 
-export type SkillIcon = 'layout' | 'server' | 'database' | 'cloud' | 'bot' | 'building' | 'shield';
+export type SkillIcon = 'layout' | 'server' | 'database' | 'cloud' | 'bot' | 'building' | 'shield' | 'book';
 
 export interface SkillGroup {
   id: string;
@@ -47,10 +58,12 @@ export interface SkillGroup {
   /** Tamanho do card no bento grid (colunas de 6 no desktop). */
   span: 2 | 3 | 4 | 6;
   featured?: boolean;
+  /** Grupo só de estudos (não é experiência profissional). */
+  study?: boolean;
   skills: Skill[];
 }
 
-export type ProjectCategory = 'produto' | 'ia' | 'integracao' | 'web' | 'infra';
+export type ProjectCategory = 'saas' | 'fullstack' | 'ia' | 'integracao' | 'web' | 'devops';
 
 export type ProjectStatus = 'producao' | 'desenvolvimento' | 'continuo' | 'interno';
 
@@ -60,23 +73,39 @@ export interface ProjectScreenshot {
   caption?: string;
   /** Endereço do site mostrado na captura (vira link na legenda). */
   url?: string;
+  device?: 'desktop' | 'mobile';
 }
+
+/** Funcionalidades separadas por maturidade. Só entra o que foi confirmado no código ou pelo dono. */
+export interface ProjectFeatures {
+  implemented: string[];
+  experimental?: string[];
+  planned?: string[];
+}
+
+export type DiagramId = 'legispro' | 'leadforge' | 'myfamily-integracao' | 'myfamily-crm' | 'ia-atendimento' | 'agentes' | 'mcp' | 'website' | 'infra';
 
 export interface Project {
   slug: string;
   name: string;
   tagline: string;
+  /** Resumo curto do card e da meta description. */
   summary: string;
   categories: ProjectCategory[];
   status: ProjectStatus;
+  /** Aparece entre os destaques iniciais da home (os demais ficam em "Ver todos"). */
+  featured?: boolean;
+  context: string;
   problem: string;
   solution: string;
-  highlights: string[];
   role: string;
   tech: string[];
+  features: ProjectFeatures;
+  challenges: string[];
   /** Resultados comprovados e autorizados. Vazio = seção não aparece. */
   results: string[];
-  /** Capturas sem dados de clientes. Vazio = seção não aparece. */
+  architecture?: DiagramId;
+  /** Capturas reais sem dados de clientes. Vazio = seção não aparece. */
   screenshots: ProjectScreenshot[];
   cover: ImageMetadata;
   /** Texto alternativo da capa quando ela é uma captura real; vazio = imagem decorativa. */
@@ -84,6 +113,8 @@ export interface Project {
   links: { demo?: ExternalLink; repo?: ExternalLink };
   /** Observação curta exibida no estudo de caso (ex.: repositório privado). */
   note?: string;
+  /** Projeto corporativo: diagramas genéricos e sem dados internos. */
+  confidential?: boolean;
 }
 
 export interface Experience {
@@ -97,24 +128,52 @@ export interface Experience {
 
 export interface EducationItem {
   title: string;
-  kind: 'concluida' | 'andamento' | 'estudo' | 'interesse';
-  description?: string;
+  institution?: string;
+  /** Ano de conclusão ou situação. */
+  detail?: string;
+  kind: 'concluida' | 'andamento';
+}
+
+export interface Course {
+  title: string;
+  detail?: string;
+}
+
+export interface Language {
+  name: string;
+  level: string;
 }
 
 export interface ProcessStep {
   title: string;
   description: string;
+  practices: string[];
 }
 
-/** Canais de contato. `null` = não publicado até ser confirmado. */
+export interface DiagramNode {
+  id: string;
+  label: string;
+  detail?: string;
+}
+
+export interface Diagram {
+  title: string;
+  /** Diagrama genérico/ilustrativo (projetos corporativos). */
+  illustrative?: boolean;
+  columns: { title: string; nodes: DiagramNode[] }[];
+  edges: { from: string; to: string; label: string }[];
+}
+
+/** Canais de contato. `enabled: false` tira o canal do site e dos dados estruturados. */
 export interface Contact {
-  linkedin: ExternalLink;
-  github: ExternalLink;
-  email: string | null;
-  /** Somente dígitos com DDI, ex.: 5554999999999. */
-  whatsapp: string | null;
-  /** Caminho em /public, ex.: /documents/curriculo-jose-ismael-correia.pdf */
-  resume: string | null;
+  email: { enabled: boolean; address: string };
+  /** Somente dígitos com DDI e DDD, ex.: 5554999999999. */
+  whatsapp: { enabled: boolean; number: string; message: string };
+  linkedin: { enabled: boolean; url: string };
+  github: { enabled: boolean; url: string };
+  instagram: { enabled: boolean; url: string };
+  /** PDF em /public. */
+  resume: { enabled: boolean; path: string };
 }
 
 export interface NavItem {

@@ -5,6 +5,7 @@ import SeoHead from '../components/SeoHead.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import ReadingProgress from '../components/ReadingProgress.astro';
+import WhatsAppFloat from '../components/WhatsAppFloat.astro';
 import { defaultLang } from '../config/site.ts';
 import { useTranslations } from '../i18n/ui.ts';
 
@@ -15,9 +16,13 @@ interface Props {
   type?: 'website' | 'article';
   noindex?: boolean;
   schema?: boolean;
+  /** JSON-LD extra da página (ex.: estudo de caso). */
+  jsonLd?: Record<string, unknown>;
+  /** Páginas sem o cabeçalho, rodapé e botão flutuante (ex.: currículo para impressão). */
+  bare?: boolean;
 }
 
-const seoProps = Astro.props;
+const { bare = false, ...seoProps } = Astro.props;
 const t = useTranslations();
 ---
 
@@ -25,23 +30,62 @@ const t = useTranslations();
 <html lang={defaultLang} id="top">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#0B1120" />
-    <meta name="color-scheme" content="dark" />
-    <script is:inline>document.documentElement.classList.add('js');</script>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#0b1120" media="(prefers-color-scheme: dark)" data-theme-color />
+    <meta name="theme-color" content="#f5f7fb" media="(prefers-color-scheme: light)" data-theme-color />
+    <!--
+      Antes de qualquer pintura: tema salvo (ou o do sistema) e preferência de animações.
+      Sem JS, o CSS segue o tema do sistema operacional (color-scheme: light dark).
+    -->
+    <script is:inline>
+      (() => {
+        const d = document.documentElement;
+        d.classList.add('js');
+        let theme = null;
+        let motion = null;
+        try {
+          theme = localStorage.getItem('theme');
+          motion = localStorage.getItem('motion');
+        } catch {
+          /* sem armazenamento: segue o sistema */
+        }
+        if (theme === 'light' || theme === 'dark') {
+          d.dataset.theme = theme;
+          const color = theme === 'light' ? '#f5f7fb' : '#0b1120';
+          document.querySelectorAll('meta[data-theme-color]').forEach((m) => m.setAttribute('content', color));
+        }
+        if (motion === 'paused') d.dataset.motion = 'paused';
+      })();
+    </script>
     <link rel="preload" href={geistLatin} as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <SeoHead {...seoProps} />
   </head>
-  <body>
-    <a class="skip-link" href="#conteudo">{t('skip')}</a>
-    <ReadingProgress />
-    <Header />
+  <body class:list={{ 'is-bare': bare }}>
+    {
+      !bare && (
+        <>
+          <a class="skip-link" href="#conteudo">
+            {t('skip')}
+          </a>
+          <ReadingProgress />
+          <Header />
+        </>
+      )
+    }
     <main id="conteudo" tabindex="-1">
       <slot />
     </main>
-    <Footer />
+    {
+      !bare && (
+        <>
+          <Footer />
+          <WhatsAppFloat />
+        </>
+      )
+    }
     <script>
       // Pular para o conteúdo: move o foco sem acrescentar “#conteudo” ao endereço.
       document.querySelector<HTMLAnchorElement>('.skip-link')?.addEventListener('click', (e) => {
@@ -52,9 +96,12 @@ const t = useTranslations();
         main.scrollIntoView({ block: 'start' });
       });
 
-      // Entrada suave dos blocos marcados com data-reveal (CSS desliga com prefers-reduced-motion).
-      const items = document.querySelectorAll<HTMLElement>('[data-reveal]');
-      if ('IntersectionObserver' in window) {
+      /*
+       * Entrada dos blocos com data-reveal. O estado oculto só vale depois que `reveal-ready` entra no <html>,
+       * então, se este script falhar, nada fica invisível. Elementos já visíveis na primeira tela entram sem espera.
+       */
+      const items = [...document.querySelectorAll<HTMLElement>('[data-reveal]')];
+      if ('IntersectionObserver' in window && items.length) {
         const io = new IntersectionObserver(
           (entries) => {
             for (const entry of entries) {
@@ -66,9 +113,14 @@ const t = useTranslations();
           },
           { rootMargin: '0px 0px -8% 0px', threshold: 0.05 },
         );
-        items.forEach((el) => io.observe(el));
-      } else {
-        items.forEach((el) => el.classList.add('is-visible'));
+        const viewport = window.innerHeight;
+        for (const el of items) {
+          if (el.getBoundingClientRect().top < viewport * 0.92) el.classList.add('is-visible');
+          else io.observe(el);
+        }
+        document.documentElement.classList.add('reveal-ready');
+        // Ao imprimir, mostra tudo.
+        addEventListener('beforeprint', () => items.forEach((el) => el.classList.add('is-visible')));
       }
     </script>
   </body>

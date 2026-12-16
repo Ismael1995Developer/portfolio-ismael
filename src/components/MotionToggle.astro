@@ -1,0 +1,89 @@
+---
+/**
+ * Pausa as animações decorativas contínuas (classe .ambient). A escolha fica salva.
+ * Some quando o sistema pede movimento reduzido (nesse caso nada se move) e sem JS.
+ */
+import Pause from '@lucide/astro/icons/pause';
+import Play from '@lucide/astro/icons/play';
+import { useTranslations } from '../i18n/ui.ts';
+
+const t = useTranslations();
+---
+
+<button type="button" class="motion-toggle" aria-pressed="false" data-motion-toggle>
+  <Pause class="motion-toggle__pause" aria-hidden="true" />
+  <Play class="motion-toggle__play" aria-hidden="true" />
+  <span>{t('motion.pause')}</span>
+</button>
+
+<style>
+  .motion-toggle {
+    display: none;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: var(--touch);
+    padding: 0.4rem 0.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-glass);
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+      color var(--dur-micro) var(--ease),
+      border-color var(--dur-micro) var(--ease);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.js) .motion-toggle {
+      display: inline-flex;
+    }
+  }
+
+  .motion-toggle:hover {
+    color: var(--color-text);
+    border-color: var(--color-primary-border);
+  }
+
+  .motion-toggle :global(svg) {
+    width: 14px;
+    height: 14px;
+  }
+
+  .motion-toggle__play,
+  .motion-toggle[aria-pressed='true'] .motion-toggle__pause {
+    display: none;
+  }
+
+  .motion-toggle[aria-pressed='true'] .motion-toggle__play {
+    display: block;
+  }
+</style>
+
+<script>
+  import { useTranslations } from '../i18n/ui.ts';
+
+  const t = useTranslations();
+  const root = document.documentElement;
+  document.querySelectorAll<HTMLButtonElement>('[data-motion-toggle]').forEach((button) => {
+    const label = button.querySelector('span')!;
+    const sync = () => {
+      const paused = root.dataset.motion === 'paused';
+      button.setAttribute('aria-pressed', String(paused));
+      label.textContent = paused ? t('motion.play') : t('motion.pause');
+    };
+    button.addEventListener('click', () => {
+      const paused = root.dataset.motion !== 'paused';
+      if (paused) root.dataset.motion = 'paused';
+      else delete root.dataset.motion;
+      try {
+        localStorage.setItem('motion', paused ? 'paused' : 'running');
+      } catch {
+        /* sem armazenamento: vale só nesta visita */
+      }
+      sync();
+    });
+    sync();
+  });
+</script>

@@ -1,0 +1,117 @@
+---
+/**
+ * Botão flutuante do WhatsApp (canto inferior direito). Só abre a conversa com a mensagem inicial:
+ * o visitante confirma o envio no próprio WhatsApp. Some quando a seção de contato ou o rodapé estão
+ * na tela, para não cobrir botões nem links.
+ */
+import BrandIcon from './ui/BrandIcon.astro';
+import { contact, whatsappUrl } from '../data/contact.ts';
+import { useTranslations } from '../i18n/ui.ts';
+
+const t = useTranslations();
+---
+
+{
+  contact.whatsapp.enabled && (
+    <a class="wa-float" href={whatsappUrl()} target="_blank" rel="noopener noreferrer" data-wa-float>
+      <BrandIcon name="whatsapp" size={26} />
+      <span class="wa-float__label">{t('whatsapp.float')}</span>
+      <span class="visually-hidden">{t('external')}</span>
+    </a>
+  )
+}
+
+<style>
+  .wa-float {
+    position: fixed;
+    z-index: 40;
+    right: max(1rem, env(safe-area-inset-right));
+    bottom: max(1rem, env(safe-area-inset-bottom));
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    height: 56px;
+    min-width: 56px;
+    padding: 0 15px;
+    border-radius: var(--radius-pill);
+    background: #0f7a40; /* verde do WhatsApp escurecido: 5,4:1 com o texto branco (AA) */
+    color: #fff;
+    text-decoration: none;
+    box-shadow: 0 12px 28px -10px rgb(0 0 0 / 0.45);
+    transition:
+      transform var(--dur-comp) var(--ease),
+      opacity var(--dur-comp) var(--ease),
+      background-color var(--dur-micro) var(--ease),
+      visibility var(--dur-comp);
+  }
+
+  .wa-float :global(svg) {
+    flex-shrink: 0;
+  }
+
+  /* Rótulo visível no hover e no foco do teclado (o nome acessível existe sempre). */
+  .wa-float__label {
+    max-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    transition: max-width var(--dur-comp) var(--ease);
+  }
+
+  .wa-float:hover,
+  .wa-float:focus-visible {
+    background: #0b6634;
+  }
+
+  .wa-float:hover .wa-float__label,
+  .wa-float:focus-visible .wa-float__label {
+    max-width: 16rem;
+  }
+
+  .wa-float:focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+
+  .wa-float[data-hidden='true'] {
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(12px) scale(0.96);
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .wa-float {
+      animation: wa-in 420ms var(--ease) 900ms backwards;
+    }
+  }
+
+  @keyframes wa-in {
+    from {
+      opacity: 0;
+      transform: translateY(16px) scale(0.9);
+    }
+  }
+</style>
+
+<script>
+  const button = document.querySelector<HTMLElement>('[data-wa-float]');
+  const targets = [document.getElementById('contato'), document.querySelector('footer')].filter((el): el is HTMLElement => !!el);
+  if (button && targets.length && 'IntersectionObserver' in window) {
+    const visible = new Set<Element>();
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (e.isIntersecting) visible.add(e.target);
+        else visible.delete(e.target);
+      }
+      const hide = visible.size > 0;
+      button.dataset.hidden = String(hide);
+      // Escondido também para teclado e leitores de tela enquanto não aparece.
+      if (hide) button.setAttribute('tabindex', '-1');
+      else button.removeAttribute('tabindex');
+      button.toggleAttribute('aria-hidden', hide);
+    });
+    targets.forEach((t) => io.observe(t));
+  }
+</script>

@@ -6,6 +6,7 @@ import Cloud from '@lucide/astro/icons/cloud';
 import Bot from '@lucide/astro/icons/bot';
 import Building from '@lucide/astro/icons/building';
 import ShieldCheck from '@lucide/astro/icons/shield-check';
+import BookOpen from '@lucide/astro/icons/book-open';
 import SectionHeading from '../ui/SectionHeading.astro';
 import Tag from '../ui/Tag.astro';
 import { skillGroups } from '../../data/skills.ts';
@@ -21,12 +22,13 @@ const icons: Record<SkillIcon, typeof Server> = {
   bot: Bot,
   building: Building,
   shield: ShieldCheck,
+  book: BookOpen,
 };
 ---
 
 <section id="competencias" class="section" aria-labelledby="competencias-title">
   <div class="container">
-    <SectionHeading index={2} eyebrow={t('skills.eyebrow')} title={t('skills.title')} intro={t('skills.intro')} id="competencias-title" />
+    <SectionHeading index={3} eyebrow={t('skills.eyebrow')} title={t('skills.title')} intro={t('skills.intro')} id="competencias-title" />
 
     <p class="legend" aria-hidden="true">
       <Tag>{t('skills.legend.pratica')}</Tag>
@@ -35,10 +37,14 @@ const icons: Record<SkillIcon, typeof Server> = {
 
     <ul class="bento">
       {
-        skillGroups.map((group) => {
+        skillGroups.map((group, i) => {
           const Icon = icons[group.icon];
           return (
-            <li class:list={['bento__card', `span-${group.span}`, { 'is-featured': group.featured }]} data-reveal>
+            <li
+              class:list={['bento__card', `span-${group.span}`, { 'is-featured': group.featured, 'is-study': group.study }]}
+              data-reveal
+              data-i={i % 4}
+            >
               <div class="bento__head">
                 <span class="bento__icon">
                   <Icon aria-hidden="true" />
@@ -118,24 +124,31 @@ const icons: Record<SkillIcon, typeof Server> = {
     padding: clamp(1.25rem, 1rem + 1vw, 1.75rem);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
-    background: linear-gradient(180deg, rgb(28 41 64 / 0.7), rgb(22 32 50 / 0.55));
+    background: linear-gradient(180deg, var(--color-surface-2), var(--color-surface-glass));
     box-shadow: var(--shadow);
     transition:
-      border-color var(--duration) var(--ease),
-      box-shadow var(--duration) var(--ease),
-      transform var(--duration) var(--ease);
+      border-color var(--dur-comp) var(--ease),
+      box-shadow var(--dur-comp) var(--ease),
+      transform var(--dur-comp) var(--ease);
   }
 
   .bento__card:hover {
-    border-color: rgb(59 130 246 / 0.4);
+    border-color: var(--color-primary-border);
     box-shadow: var(--shadow-hover);
   }
 
   .bento__card.is-featured {
-    border-color: rgb(34 211 238 / 0.28);
+    border-color: var(--color-accent-border);
     background:
-      radial-gradient(500px 220px at 100% 0%, rgb(34 211 238 / 0.1), transparent 70%),
-      linear-gradient(180deg, rgb(28 41 64 / 0.8), rgb(22 32 50 / 0.6));
+      radial-gradient(500px 220px at 100% 0%, var(--color-accent-tint), transparent 70%),
+      linear-gradient(180deg, var(--color-surface-2), var(--color-surface-glass));
+  }
+
+  .bento__card.is-study {
+    border-style: dashed;
+    border-color: var(--color-border-strong);
+    background: transparent;
+    box-shadow: none;
   }
 
   .bento__head {
@@ -150,15 +163,22 @@ const icons: Record<SkillIcon, typeof Server> = {
     width: 40px;
     height: 40px;
     border-radius: 11px;
-    border: 1px solid rgb(59 130 246 / 0.35);
-    background: rgb(59 130 246 / 0.1);
-    color: #93c5fd;
+    border: 1px solid var(--color-primary-border);
+    background: var(--color-primary-tint);
+    color: var(--color-primary-text);
   }
 
   .is-featured .bento__icon {
-    border-color: rgb(34 211 238 / 0.4);
-    background: rgb(34 211 238 / 0.1);
+    border-color: var(--color-accent-border);
+    background: var(--color-accent-tint);
     color: var(--color-accent);
+  }
+
+  .is-study .bento__icon {
+    border-style: dashed;
+    border-color: var(--color-border-strong);
+    background: transparent;
+    color: var(--color-text-muted);
   }
 
   .bento__icon :global(svg) {
@@ -180,12 +200,11 @@ const icons: Record<SkillIcon, typeof Server> = {
     display: flex;
     flex-wrap: wrap;
     gap: 0.45rem;
-    margin-top: auto;
     padding-top: var(--space-2);
   }
 
   .bento__card:hover :global(.tag:not(.tag--study)) {
-    border-color: rgb(59 130 246 / 0.35);
+    border-color: var(--color-primary-border);
   }
 
   @media (prefers-reduced-motion: no-preference) {

@@ -8,14 +8,21 @@ import Tag from './Tag.astro';
 
 interface Props {
   project: Project;
+  /** Posição na lista (efeito stagger da entrada). */
+  index?: number;
 }
-const { project } = Astro.props;
+const { project, index = 0 } = Astro.props;
 const t = useTranslations();
-const visibleTech = project.tech.slice(0, 5);
+const visibleTech = project.tech.slice(0, 4);
 const extra = project.tech.length - visibleTech.length;
 ---
 
-<li class="card" data-categories={project.categories.join(' ')} data-reveal>
+<li
+  class:list={['card', { 'card--extra': !project.featured }]}
+  data-categories={project.categories.join(' ')}
+  data-reveal
+  data-i={index % 3}
+>
   <div class="card__media">
     <Image
       src={project.cover}
@@ -60,18 +67,43 @@ const extra = project.tech.length - visibleTech.length;
     flex-direction: column;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
-    background: rgb(22 32 50 / 0.6);
+    background: var(--color-surface-glass);
     overflow: hidden;
     box-shadow: var(--shadow);
     transition:
-      border-color var(--duration) var(--ease),
-      box-shadow var(--duration) var(--ease);
+      border-color var(--dur-comp) var(--ease),
+      box-shadow var(--dur-comp) var(--ease),
+      transform var(--dur-comp) var(--ease);
   }
 
   .card:hover,
   .card:focus-within {
-    border-color: rgb(59 130 246 / 0.45);
+    border-color: var(--color-primary-border);
     box-shadow: var(--shadow-hover);
+  }
+
+  /* Iluminação na borda: anel em gradiente cônico que gira só enquanto o card está em foco/hover. */
+  .card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    padding: 1px;
+    border-radius: inherit;
+    background: conic-gradient(from var(--angle), transparent 0 55%, var(--color-accent), var(--color-primary) 80%, transparent 92%);
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur-comp) var(--ease);
+  }
+
+  .card:hover::before,
+  .card:focus-within::before {
+    opacity: 1;
   }
 
   .card[hidden] {
@@ -82,7 +114,7 @@ const extra = project.tech.length - visibleTech.length;
     aspect-ratio: 16 / 10;
     overflow: hidden;
     border-bottom: 1px solid var(--color-border);
-    background: var(--color-surface);
+    background: var(--color-surface-2);
   }
 
   .card__media :global(img) {
@@ -114,7 +146,8 @@ const extra = project.tech.length - visibleTech.length;
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
-    color: #cbd5e1;
+    color: var(--color-text-soft);
+    font-weight: 500;
   }
 
   .status::before {
@@ -159,12 +192,12 @@ const extra = project.tech.length - visibleTech.length;
   }
 
   .card:has(.card__link:focus-visible) {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--color-focus);
     outline-offset: 3px;
   }
 
   .card__tagline {
-    color: var(--color-accent);
+    color: var(--color-primary-text);
     font-size: var(--text-sm);
     font-weight: 500;
   }
@@ -188,7 +221,7 @@ const extra = project.tech.length - visibleTech.length;
     gap: 0.3rem;
     margin-top: auto;
     padding-top: var(--space-3);
-    color: #93c5fd;
+    color: var(--color-primary-text);
     font-size: var(--text-sm);
     font-weight: 600;
   }
@@ -200,12 +233,28 @@ const extra = project.tech.length - visibleTech.length;
   }
 
   @media (prefers-reduced-motion: no-preference) {
+    .card:hover,
+    .card:focus-within {
+      transform: translateY(-3px);
+    }
+
+    .card:hover::before,
+    .card:focus-within::before {
+      animation: card-glow 3.2s linear infinite;
+    }
+
     .card:hover .card__media :global(img) {
-      transform: scale(1.03);
+      transform: scale(var(--hover-scale));
     }
 
     .card:hover .card__cta :global(svg) {
       transform: translate(2px, -2px);
+    }
+  }
+
+  @keyframes card-glow {
+    to {
+      --angle: 360deg;
     }
   }
 </style>

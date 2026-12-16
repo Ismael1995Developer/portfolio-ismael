@@ -1,8 +1,9 @@
 ---
 import { getImage } from 'astro:assets';
-import { seo, siteUrl, defaultLang } from '../config/site.ts';
+import { seo, siteUrl, isIndexable, defaultLang } from '../config/site.ts';
 import { profile } from '../data/profile.ts';
-import { contact } from '../data/contact.ts';
+import { contact, sameAs } from '../data/contact.ts';
+import { education } from '../data/education.ts';
 import { skillGroups } from '../data/skills.ts';
 
 interface Props {
@@ -13,16 +14,16 @@ interface Props {
   noindex?: boolean;
   /** Inclui JSON-LD Person + WebSite (só na página inicial). */
   schema?: boolean;
+  /** JSON-LD extra da página (ex.: estudo de caso). */
+  jsonLd?: Record<string, unknown>;
 }
 
-const { title = seo.title, description = seo.description, path = '/', type = 'website', noindex = false, schema = false } = Astro.props;
+const { title = seo.title, description = seo.description, path = '/', type = 'website', noindex = false, schema = false, jsonLd } = Astro.props;
 
-// Sem URL pública conhecida: nada de canonical/OG absolutos e página noindex (nunca publica endereço provisório).
+// Sem URL pública conhecida: nada de canonical/OG absolutos. Fora da produção (prévias da Vercel): noindex.
 const canonical = siteUrl ? new URL(path, siteUrl).toString() : null;
 const ogImage = siteUrl ? new URL(seo.ogImage, siteUrl).toString() : null;
-const robots = !noindex && siteUrl ? 'index, follow, max-image-preview:large' : 'noindex, nofollow';
-
-const sameAs = [contact.linkedin.url, contact.github.url];
+const robots = !noindex && isIndexable ? 'index, follow, max-image-preview:large' : 'noindex, nofollow';
 // Foto real (quando houver) para o Person do Schema.org.
 const personPhoto =
   schema && siteUrl && !profile.photos.hero.isPlaceholder
@@ -37,11 +38,11 @@ const graph =
             '@type': 'Person',
             '@id': `${siteUrl}/#person`,
             name: profile.name,
-            jobTitle: 'Desenvolvedor Full Stack e Analista de Sistemas',
+            jobTitle: profile.role,
             description,
             url: `${siteUrl}/`,
             ...(personPhoto ? { image: personPhoto } : {}),
-            ...(contact.email ? { email: `mailto:${contact.email}` } : {}),
+            ...(contact.email.enabled ? { email: `mailto:${contact.email.address}` } : {}),
             address: {
               '@type': 'PostalAddress',
               addressLocality: profile.location.city,
@@ -49,6 +50,9 @@ const graph =
               addressCountry: 'BR',
             },
             worksFor: { '@type': 'Organization', name: profile.current.company },
+            alumniOf: [...new Set(education.filter((e) => e.kind === 'concluida' && e.institution).map((e) => e.institution!.split(' — ')[0]))].map(
+              (name) => ({ '@type': 'EducationalOrganization', name }),
+            ),
             hasOccupation: {
               '@type': 'Occupation',
               name: profile.current.role,
@@ -94,3 +98,4 @@ const graph =
 {ogImage && <meta name="twitter:image" content={ogImage} />}
 
 {graph && <script type="application/ld+json" set:html={JSON.stringify(graph)} />}
+{jsonLd && siteUrl && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}

@@ -1,58 +1,36 @@
 ---
 import Mail from '@lucide/astro/icons/mail';
 import FileDown from '@lucide/astro/icons/file-down';
+import FileText from '@lucide/astro/icons/file-text';
 import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
 import BrandIcon from '../ui/BrandIcon.astro';
-import Photo from '../ui/Photo.astro';
-import { contact, contactSection } from '../../data/contact.ts';
-import { profile } from '../../data/profile.ts';
+import ContactForm from './ContactForm.astro';
+import { contact, contactSection, formatPhone, whatsappUrl } from '../../data/contact.ts';
 import { useTranslations } from '../../i18n/ui.ts';
 
 const t = useTranslations();
-const handle = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '');
+const handle = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
 ---
 
 <section id="contato" class="section contact" aria-labelledby="contato-title">
   <div class="container">
-    <div class="contact__panel" data-reveal>
-      <div class="contact__text">
+    <div class="contact__panel">
+      <div class="contact__text" data-reveal>
         <p class="contact__eyebrow mono">{t('contact.eyebrow')}</p>
         <h2 id="contato-title">{contactSection.title}</h2>
         <p class="contact__desc">{contactSection.description}</p>
 
+        <h3 class="visually-hidden">{t('contact.channels')}</h3>
         <ul class="channels">
-          <li>
-            <a class="channel" href={contact.linkedin.url} target="_blank" rel="noopener noreferrer">
-              <BrandIcon name="linkedin" />
-              <span><strong>LinkedIn</strong><small class="mono">{handle(contact.linkedin.url)}</small></span>
-              <ArrowUpRight class="channel__arrow" aria-hidden="true" />
-              <span class="visually-hidden">{t('external')}</span>
-            </a>
-          </li>
-          <li>
-            <a class="channel" href={contact.github.url} target="_blank" rel="noopener noreferrer">
-              <BrandIcon name="github" />
-              <span><strong>GitHub</strong><small class="mono">{handle(contact.github.url)}</small></span>
-              <ArrowUpRight class="channel__arrow" aria-hidden="true" />
-              <span class="visually-hidden">{t('external')}</span>
-            </a>
-          </li>
           {
-            contact.email && (
+            contact.whatsapp.enabled && (
               <li>
-                <a class="channel" href={`mailto:${contact.email}`}>
-                  <Mail aria-hidden="true" />
-                  <span><strong>{t('contact.email')}</strong><small class="mono">{contact.email}</small></span>
-                </a>
-              </li>
-            )
-          }
-          {
-            contact.whatsapp && (
-              <li>
-                <a class="channel" href={`https://wa.me/${contact.whatsapp}`} target="_blank" rel="noopener noreferrer">
-                  <BrandIcon name="whatsapp" />
-                  <span><strong>{t('contact.whatsapp')}</strong><small class="mono">+{contact.whatsapp}</small></span>
+                <a class="channel channel--wa" href={whatsappUrl()} target="_blank" rel="noopener noreferrer">
+                  <BrandIcon name="whatsapp" size={22} />
+                  <span>
+                    <strong>{t('contact.whatsapp')}</strong>
+                    <small class="mono">{formatPhone()}</small>
+                  </span>
                   <ArrowUpRight class="channel__arrow" aria-hidden="true" />
                   <span class="visually-hidden">{t('external')}</span>
                 </a>
@@ -60,20 +38,85 @@ const handle = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '');
             )
           }
           {
-            contact.resume && (
+            contact.email.enabled && (
               <li>
-                <a class="channel" href={contact.resume} download>
-                  <FileDown aria-hidden="true" />
-                  <span><strong>{t('contact.resume')}</strong><small class="mono">PDF</small></span>
+                <a class="channel" href={`mailto:${contact.email.address}`}>
+                  <Mail aria-hidden="true" />
+                  <span>
+                    <strong>{t('contact.email')}</strong>
+                    <small class="mono">{contact.email.address}</small>
+                  </span>
+                </a>
+              </li>
+            )
+          }
+          {
+            contact.linkedin.enabled && (
+              <li>
+                <a class="channel" href={contact.linkedin.url} target="_blank" rel="noopener noreferrer">
+                  <BrandIcon name="linkedin" size={22} />
+                  <span>
+                    <strong>LinkedIn</strong>
+                    <small class="mono">{handle(contact.linkedin.url)}</small>
+                  </span>
+                  <ArrowUpRight class="channel__arrow" aria-hidden="true" />
+                  <span class="visually-hidden">{t('external')}</span>
+                </a>
+              </li>
+            )
+          }
+          {
+            contact.github.enabled && (
+              <li>
+                <a class="channel" href={contact.github.url} target="_blank" rel="noopener noreferrer">
+                  <BrandIcon name="github" size={22} />
+                  <span>
+                    <strong>GitHub</strong>
+                    <small class="mono">{handle(contact.github.url)}</small>
+                  </span>
+                  <ArrowUpRight class="channel__arrow" aria-hidden="true" />
+                  <span class="visually-hidden">{t('external')}</span>
+                </a>
+              </li>
+            )
+          }
+          {
+            contact.instagram.enabled && (
+              <li>
+                <a class="channel" href={contact.instagram.url} target="_blank" rel="noopener noreferrer">
+                  <BrandIcon name="instagram" size={22} />
+                  <span>
+                    <strong>Instagram</strong>
+                    <small class="mono">{handle(contact.instagram.url)}</small>
+                  </span>
+                  <ArrowUpRight class="channel__arrow" aria-hidden="true" />
+                  <span class="visually-hidden">{t('external')}</span>
                 </a>
               </li>
             )
           }
         </ul>
+
+        {
+          contact.resume.enabled && (
+            <div class="resume">
+              <a class="resume__btn" href={contact.resume.path} download>
+                <FileDown aria-hidden="true" />
+                {t('contact.resume')}
+                <span class="visually-hidden"> (PDF)</span>
+              </a>
+              <a class="resume__link" href={contact.resume.path} target="_blank" rel="noopener noreferrer">
+                <FileText aria-hidden="true" />
+                {t('contact.resume.view')}
+                <span class="visually-hidden">{t('external')}</span>
+              </a>
+            </div>
+          )
+        }
       </div>
 
-      <div class="contact__photo">
-        <Photo photo={profile.photos.professional} sizes="(min-width: 960px) 320px, 70vw" widths={[320, 480, 640]} />
+      <div class="contact__form" data-reveal data-i="1">
+        <ContactForm />
       </div>
     </div>
   </div>
@@ -82,21 +125,21 @@ const handle = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '');
 <style>
   .contact__panel {
     display: grid;
-    gap: var(--space-6);
-    align-items: center;
-    padding: clamp(1.75rem, 1rem + 4vw, 4rem);
-    border: 1px solid rgb(59 130 246 / 0.3);
+    gap: clamp(2rem, 1rem + 3vw, 3.5rem);
+    align-items: start;
+    padding: clamp(1.5rem, 1rem + 3vw, 3.5rem);
+    border: 1px solid var(--color-primary-border);
     border-radius: calc(var(--radius-lg) + 6px);
     background:
-      radial-gradient(700px 300px at 100% 0%, rgb(34 211 238 / 0.12), transparent 70%),
-      radial-gradient(600px 300px at 0% 100%, rgb(59 130 246 / 0.16), transparent 70%),
-      var(--color-surface);
-    box-shadow: 0 40px 80px -40px rgb(37 99 235 / 0.45);
+      radial-gradient(700px 300px at 100% 0%, var(--color-accent-tint), transparent 70%),
+      radial-gradient(600px 300px at 0% 100%, var(--color-primary-tint), transparent 70%),
+      var(--color-surface-2);
+    box-shadow: 0 40px 80px -40px var(--color-glow);
   }
 
-  @media (min-width: 960px) {
+  @media (min-width: 1000px) {
     .contact__panel {
-      grid-template-columns: 1fr 320px;
+      grid-template-columns: 0.85fr 1.15fr;
     }
   }
 
@@ -116,7 +159,7 @@ const handle = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '');
   .contact__desc {
     margin-top: var(--space-4);
     max-width: 56ch;
-    color: #cbd5e1;
+    color: var(--color-text-soft);
     font-size: var(--text-lg);
   }
 
@@ -127,12 +170,6 @@ const handle = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '');
     margin-top: var(--space-6);
   }
 
-  @media (min-width: 640px) {
-    .channels {
-      grid-template-columns: 1fr 1fr;
-    }
-  }
-
   .channel {
     display: flex;
     align-items: center;
@@ -141,23 +178,34 @@ const handle = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '');
     padding: var(--space-3) var(--space-4);
     border: 1px solid var(--color-border-strong);
     border-radius: var(--radius);
-    background: rgb(11 17 32 / 0.5);
+    background: var(--color-surface-glass);
     text-decoration: none;
     transition:
-      border-color var(--duration) var(--ease),
-      background-color var(--duration) var(--ease);
+      border-color var(--dur-micro) var(--ease),
+      background-color var(--dur-micro) var(--ease),
+      transform var(--dur-micro) var(--ease);
   }
 
   .channel:hover {
-    border-color: rgb(59 130 246 / 0.6);
-    background: rgb(11 17 32 / 0.8);
+    border-color: var(--color-primary-border);
+    background: var(--color-surface);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .channel:hover {
+      transform: translateX(2px);
+    }
   }
 
   .channel > :global(svg:first-child) {
     width: 22px;
     height: 22px;
     flex-shrink: 0;
-    color: #93c5fd;
+    color: var(--color-primary-text);
+  }
+
+  .channel--wa > :global(svg:first-child) {
+    color: light-dark(#0f7a40, #4ade80);
   }
 
   .channel span {
@@ -181,23 +229,45 @@ const handle = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '');
     flex-shrink: 0;
   }
 
-  .contact__photo {
-    justify-self: center;
-    width: min(100%, 320px);
-    border-radius: var(--radius-lg);
-    overflow: hidden;
-    border: 1px solid var(--color-border-strong);
+  .resume {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+    margin-top: var(--space-5);
   }
 
-  .contact__photo :global(img) {
-    width: 100%;
-    aspect-ratio: 4 / 5;
-    object-fit: cover;
+  .resume__btn,
+  .resume__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: var(--touch);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    text-decoration: none;
   }
 
-  @media (max-width: 959.98px) {
-    .contact__photo {
-      display: none;
-    }
+  .resume__btn {
+    padding: 0.55rem 1.1rem;
+    border-radius: var(--radius-pill);
+    background: var(--color-primary-strong);
+    color: var(--color-on-primary);
+    transition: background-color var(--dur-micro) var(--ease);
+  }
+
+  .resume__btn:hover {
+    background: var(--color-primary-stronger);
+  }
+
+  .resume__link {
+    color: var(--color-primary-text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .resume :global(svg) {
+    width: 17px;
+    height: 17px;
   }
 </style>

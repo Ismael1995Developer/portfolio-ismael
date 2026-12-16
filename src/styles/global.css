@@ -12,7 +12,6 @@ html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   scroll-padding-top: calc(var(--header-h) + 1rem);
-  color-scheme: dark;
   background: var(--color-bg);
 }
 
@@ -30,8 +29,8 @@ body {
   line-height: 1.65;
   color: var(--color-text);
   background:
-    radial-gradient(1200px 600px at 75% -10%, rgb(59 130 246 / 0.12), transparent 60%),
-    radial-gradient(800px 500px at -10% 30%, rgb(34 211 238 / 0.05), transparent 60%),
+    radial-gradient(1200px 600px at 75% -10%, var(--color-primary-tint), transparent 60%),
+    radial-gradient(800px 500px at -10% 30%, var(--color-accent-tint), transparent 60%),
     var(--color-bg);
   background-repeat: no-repeat;
   -webkit-font-smoothing: antialiased;
@@ -73,7 +72,7 @@ img {
 
 a {
   color: inherit;
-  text-decoration-color: rgb(59 130 246 / 0.5);
+  text-decoration-color: var(--color-primary-border);
   text-underline-offset: 3px;
 }
 
@@ -87,12 +86,12 @@ button {
 }
 
 ::selection {
-  background: rgb(59 130 246 / 0.35);
-  color: #fff;
+  background: var(--color-primary-strong);
+  color: var(--color-on-primary);
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--color-focus);
   outline-offset: 3px;
   border-radius: 4px;
 }
@@ -142,7 +141,7 @@ button {
   padding: 0.75rem 1rem;
   border-radius: var(--radius-sm);
   background: var(--color-primary-strong);
-  color: #fff;
+  color: var(--color-on-primary);
   font-weight: 600;
   text-decoration: none;
 }
@@ -160,27 +159,54 @@ button {
 }
 
 .gradient-text {
-  background: linear-gradient(100deg, var(--color-text) 10%, #93c5fd 55%, var(--color-accent));
+  background: linear-gradient(100deg, var(--color-text) 10%, var(--color-primary-text) 55%, var(--color-accent));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
-/* ---------- entrada das seções (só com JS e sem preferência por menos movimento) ---------- */
+/* ---------- motion ---------- */
 
-@media (prefers-reduced-motion: no-preference) {
-  .js [data-reveal] {
+/*
+ * Entrada das seções: o estado oculto só vale com `html.reveal-ready`, classe que o script do Base.astro
+ * adiciona depois de criar o IntersectionObserver. Sem JS, ou se o script falhar, nada fica invisível.
+ * `style="--i: n"` cria o efeito stagger. A animação usa fill-mode `backwards` para não prender transform/opacity
+ * depois de terminar (os hovers continuam funcionando).
+ */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .reveal-ready [data-reveal]:not(.is-visible) {
     opacity: 0;
-    transform: translateY(14px);
-    transition:
-      opacity 600ms var(--ease),
-      transform 600ms var(--ease);
   }
 
-  .js [data-reveal].is-visible {
-    opacity: 1;
-    transform: none;
+  .reveal-ready [data-reveal].is-visible {
+    animation: reveal-in var(--dur-enter) var(--ease) backwards;
+    animation-delay: calc(min(var(--i, 0), 8) * var(--stagger));
   }
+}
+
+@keyframes reveal-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--shift));
+  }
+}
+
+/* Animações decorativas contínuas (classe .ambient): pausáveis pelo visitante e desligadas com movimento reduzido. */
+[data-motion='paused'] .ambient,
+[data-motion='paused'] .ambient::before,
+[data-motion='paused'] .ambient::after {
+  animation-play-state: paused !important;
+}
+
+/* Transição suave entre páginas (estudos de caso); navegadores sem suporte ignoram. */
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--dur-comp);
+  animation-timing-function: var(--ease);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -192,4 +218,40 @@ button {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
 }
+
+/* ---------- impressão ---------- */
+@media print {
+  .site-header,
+  .progress,
+  .wa-float,
+  .skip-link {
+    display: none !important;
+  }
+}
+
+/* Ângulo animável (bordas iluminadas em gradiente cônico). */
+@property --angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+/* Índice do efeito stagger por atributo (o CSP não permite atributos style no HTML). */
+[data-i='1'] { --i: 1; }
+[data-i='2'] { --i: 2; }
+[data-i='3'] { --i: 3; }
+[data-i='4'] { --i: 4; }
+[data-i='5'] { --i: 5; }
+[data-i='6'] { --i: 6; }
+[data-i='7'] { --i: 7; }
+[data-i='8'] { --i: 8; }
+[data-i='9'] { --i: 9; }
+[data-i='10'] { --i: 10; }
+[data-i='11'] { --i: 11; }
